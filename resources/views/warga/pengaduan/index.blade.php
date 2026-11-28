@@ -227,7 +227,31 @@
                         </div>
                     </div>
                 @else
-                    <div class="flex flex-col gap-4" :class="sortOrder === 'terlama' ? 'flex-col-reverse' : 'flex-col'">
+                    {{-- Jumlah dukungan & komentar aspirasi diperbarui otomatis tiap 30 detik selama tab terbuka --}}
+                    <div class="flex flex-col gap-4" :class="sortOrder === 'terlama' ? 'flex-col-reverse' : 'flex-col'"
+                         x-data="{
+                            async perbaruiRespons() {
+                                try {
+                                    const respons = await fetch(@js(route('warga.pengaduan.respons')), {
+                                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-Pembaruan-Otomatis': '1' },
+                                        credentials: 'same-origin',
+                                    });
+                                    if (respons.status === 401 || respons.status === 419) { window.location.reload(); return; }
+                                    if (! respons.ok) { return; }
+                                    const { aspirasi } = await respons.json();
+                                    Object.entries(aspirasi).forEach(([id, jumlah]) => {
+                                        $el.querySelectorAll(`[data-jumlah-dukungan='${id}']`).forEach((el) => { el.textContent = window.formatAngkaRingkas(jumlah.dukungan); el.title = jumlah.dukungan.toLocaleString('id-ID'); });
+                                        $el.querySelectorAll(`[data-jumlah-komentar='${id}']`).forEach((el) => { el.textContent = window.formatAngkaRingkas(jumlah.komentar); el.title = jumlah.komentar.toLocaleString('id-ID'); });
+                                    });
+                                } catch (galat) {
+                                    // Jaringan terputus sementara: coba lagi pada jadwal berikutnya
+                                }
+                            },
+                         }"
+                         x-init="
+                            setInterval(() => { if (! document.hidden) { perbaruiRespons(); } }, 30000);
+                            document.addEventListener('visibilitychange', () => { if (! document.hidden) { perbaruiRespons(); } });
+                         ">
                         @foreach ($pengaduans as $laporan)
                             @php
                                 $isAspirasi = $laporan->isAspirasi();
@@ -331,71 +355,83 @@
                                 }
                             @endphp
 
-                            <a href="{{ route('warga.pengaduan.show', $laporan) }}"
-                                x-show="isShown({{ $laporan->id }})"
-                                class="bg-white rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200 p-4 sm:p-6 block group">
+                            <div x-show="isShown({{ $laporan->id }})"
+                                class="relative bg-white rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200 p-4 sm:p-6 block group">
+                                {{-- Seluruh kartu dapat diklik menuju detail; tombol komentar berada di atas tautan ini --}}
+                                <a href="{{ route('warga.pengaduan.show', $laporan) }}" class="absolute inset-0 z-0 rounded-2xl" aria-label="Lihat detail {{ $laporan->judul }}"></a>
 
-                                {{-- Bagian Atas: Icon Jenis, Judul & Metadata, Status Pill --}}
-                                <div class="flex items-start justify-between gap-3 sm:gap-4">
-                                    <div class="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
-                                        {{-- Icon Jenis --}}
-                                        @if ($isAspirasi)
-                                            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-500 border border-sky-100/80 flex items-center justify-center shrink-0 mt-0.5">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                                {{-- Bagian Atas: ikon jenis, status, judul, metadata. Di ponsel status berada di atas judul agar tidak bertumpuk --}}
+                                <div class="flex items-start gap-3 sm:gap-4">
+                                    @if ($isAspirasi)
+                                        <div class="hidden sm:flex w-10 h-10 rounded-xl bg-sky-50 text-sky-500 border border-sky-100/80 items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                                        </div>
+                                    @else
+                                        <div class="hidden sm:flex w-10 h-10 rounded-xl bg-rose-50 border border-rose-100/80 items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                                            <img src="{{ asset('images/icon-pengaduan.png') }}"
+                                                 alt="Ikon Pengaduan"
+                                                 class="w-5 h-5 object-contain [filter:invert(24%)_sepia(85%)_saturate(3078%)_hue-rotate(335deg)_brightness(91%)_contrast(93%)]">
+                                        </div>
+                                    @endif
+
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                            <h3 class="text-[15px] sm:text-base font-bold text-gray-900 group-hover:text-[#185840] transition-colors leading-snug break-words">
+                                                {{ $laporan->judul }}
+                                            </h3>
+                                            <div class="inline-flex self-start shrink-0 items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border shadow-2xs {{ $statusPill }}">
+                                                <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}" aria-hidden="true"></span>
+                                                <span>{{ $laporan->status->label() }}</span>
+                                                <svg class="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                                             </div>
-                                        @else
-                                            <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100/80 flex items-center justify-center shrink-0 mt-0.5">
-                                                <img src="{{ asset('images/icon-pengaduan.png') }}"
-                                                     alt="Ikon Pengaduan"
-                                                     class="w-5 h-5 object-contain [filter:invert(24%)_sepia(85%)_saturate(3078%)_hue-rotate(335deg)_brightness(91%)_contrast(93%)]">
+                                        </div>
+
+                                        {{-- Metadata: jenis, kategori, tanggal, foto, balasan baru --}}
+                                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 mt-2 text-xs">
+                                            @if ($isAspirasi)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-700">Aspirasi</span>
+                                            @else
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700">Pengaduan</span>
+                                            @endif
+                                            <span class="text-gray-600 font-medium">{{ $laporan->kategori->nama ?? 'Umum' }}</span>
+                                            <span class="text-gray-400 whitespace-nowrap">&bull;&nbsp;{{ $laporan->created_at->format('j M Y, H.i') }} WIB</span>
+                                            @if ($laporan->lampiran->isNotEmpty())
+                                                <span class="text-gray-400 inline-flex items-center gap-1 whitespace-nowrap">
+                                                    &bull;&nbsp;<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                                    {{ $laporan->lampiran->count() }} foto
+                                                </span>
+                                            @endif
+                                            {{-- Pengaduan: jumlah balasan dari aparatur desa (aspirasi memakai tombol Komentar di bawah) --}}
+                                            @if (! $isAspirasi && $laporan->komentar_masuk_count > 0)
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#185840] border border-emerald-200/80 whitespace-nowrap">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                                                    <x-angka-ringkas :nilai="$laporan->komentar_masuk_count" /> balasan desa
+                                                </span>
+                                            @endif
+                                        </div>
+
+                                        {{-- Respons warga pada aspirasi (PBI #43): tombol besar agar mudah ditekan; jumlah diperbarui otomatis --}}
+                                        @if ($isAspirasi)
+                                            <div class="relative z-10 mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                                                <span class="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 min-h-10 px-3 sm:px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-700 text-center" title="Jumlah dukungan warga">
+                                                    <span class="inline-flex items-center gap-2">
+                                                    <svg class="w-5 h-5 text-[#185840] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+                                                    <x-angka-ringkas :nilai="$laporan->dukungan_count" class="font-bold text-gray-900" data-jumlah-dukungan="{{ $laporan->id }}" />
+                                                    </span>
+                                                    <span>Dukungan</span>
+                                                </span>
+                                                <button type="button"
+                                                        x-on:click="$dispatch('open-modal', 'komentar-laporan-{{ $laporan->id }}')"
+                                                        title="Lihat dan tulis komentar"
+                                                        class="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 min-h-10 px-3 sm:px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-center hover:bg-emerald-100 hover:border-emerald-300 text-sm text-[#185840] transition-colors cursor-pointer">
+                                                    <span class="inline-flex items-center gap-2">
+                                                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                                                    <x-angka-ringkas :nilai="$laporan->komentar->count()" class="font-bold" data-jumlah-komentar="{{ $laporan->id }}" />
+                                                    </span>
+                                                    <span class="font-semibold">Komentar</span>
+                                                </button>
                                             </div>
                                         @endif
-
-                                        <div class="min-w-0 flex-1">
-                                            {{-- Judul Laporan & Balasan Baru --}}
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <h3 class="text-sm sm:text-base font-bold text-gray-900 group-hover:text-[#185840] transition-colors leading-snug">
-                                                    {{ $laporan->judul }}
-                                                </h3>
-                                                @if ($laporan->komentar->isNotEmpty())
-                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#185840] border border-emerald-200/80">
-                                                        <svg class="w-3 h-3 text-[#185840]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                                                        <span>{{ $laporan->komentar->count() }} balasan baru</span>
-                                                    </span>
-                                                @endif
-                                            </div>
-
-                                            {{-- Metadata (Badge Jenis, Kategori, Tanggal, Foto) --}}
-                                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs">
-                                                @if ($isAspirasi)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-700">Aspirasi</span>
-                                                @else
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700">Pengaduan</span>
-                                                @endif
-                                                <span class="text-gray-600 font-medium">{{ $laporan->kategori->nama ?? 'Umum' }}</span>
-                                                <span class="text-gray-400">&bull;&nbsp;{{ $laporan->created_at->format('j M Y, H.i') }} WIB</span>
-                                                @if ($isAspirasi)
-                                                    {{-- Respons warga lain pada aspirasi (PBI #43) --}}
-                                                    <span class="text-gray-600 font-semibold">&bull;&nbsp;{{ $laporan->dukungan_count }} dukungan</span>
-                                                    <span class="text-gray-600 font-semibold">&bull;&nbsp;{{ $laporan->komentar_masuk_count }} komentar warga</span>
-                                                @endif
-                                                @if ($laporan->lampiran->isNotEmpty())
-                                                    <span class="text-gray-400 inline-flex items-center gap-1">
-                                                        &bull;&nbsp;<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                                        {{ $laporan->lampiran->count() }} foto
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {{-- Status Pill dengan Dot Berwarna & Chevron --}}
-                                    <div class="shrink-0">
-                                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border shadow-2xs {{ $statusPill }}">
-                                            <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}"></span>
-                                            <span>{{ $laporan->status->label() }}</span>
-                                            <svg class="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                                        </div>
                                     </div>
                                 </div>
 
@@ -441,9 +477,26 @@
                                         </span>
                                     </div>
                                 </div>
-                            </a>
+                            </div>
                         @endforeach
                     </div>
+
+                    {{-- Kolom komentar aspirasi: lembar bawah di ponsel/tablet, popup di desktop (PBI #42) --}}
+                    @php
+                        $bukaKomentar = (int) (old('form_komentar') ?: session('buka_komentar'));
+                    @endphp
+                    @foreach ($pengaduans->getCollection()->filter->isAspirasi() as $aspirasi)
+                        <x-lembar-bawah name="komentar-laporan-{{ $aspirasi->id }}" :show="$bukaKomentar === $aspirasi->id" gulir-dalam>
+                            <div class="relative flex-1 min-h-0 flex flex-col">
+                                <button type="button" x-on:click="$dispatch('close-modal', 'komentar-laporan-{{ $aspirasi->id }}')"
+                                        class="absolute top-0 lg:top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer" aria-label="Tutup">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                </button>
+                                <p class="shrink-0 px-6 sm:px-8 pt-1.5 lg:pt-6 pr-14 text-xs font-semibold text-gray-500 line-clamp-1">{{ $aspirasi->judul }}</p>
+                                @include('pengaduan.partials.komentar-section', ['pengaduan' => $aspirasi, 'dalamPopup' => true])
+                            </div>
+                        </x-lembar-bawah>
+                    @endforeach
 
                     {{-- State Kosong Jika Filter Pencarian Tidak Menemukan Hasil --}}
                     <div x-show="filteredReports.length === 0" x-cloak class="bg-white rounded-2xl border border-gray-200 p-10 text-center shadow-2xs">

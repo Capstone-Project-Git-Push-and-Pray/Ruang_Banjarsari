@@ -89,6 +89,8 @@ Route::middleware(['auth', 'role:warga'])->prefix('warga')->name('warga.')->grou
         Route::get('/pengaduan', [WargaPengaduanController::class, 'index'])->name('pengaduan.index');
         Route::get('/pengaduan/buat', [WargaPengaduanController::class, 'create'])->name('pengaduan.create');
         Route::post('/pengaduan', [WargaPengaduanController::class, 'store'])->name('pengaduan.store');
+        // Jumlah dukungan & komentar aspirasi milik sendiri untuk pembaruan otomatis tabel Laporan Saya (PBI #43)
+        Route::get('/pengaduan/respons', [WargaPengaduanController::class, 'respons'])->name('pengaduan.respons');
         Route::get('/pengaduan/{pengaduan}', [WargaPengaduanController::class, 'show'])->name('pengaduan.show');
 
         // Ruang Aspirasi Publik (PBI #39, #40, #41)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Warga;
 
+use App\Enums\JenisLaporan;
 use App\Enums\StatusLaporan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePengaduanRequest;
@@ -9,6 +10,7 @@ use App\Models\Kategori;
 use App\Models\Lampiran;
 use App\Models\Pengaduan;
 use App\Models\RiwayatStatus;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,30 @@ use Illuminate\View\View;
 
 class PengaduanController extends Controller
 {
+    /**
+     * Jumlah dukungan dan komentar terbaru untuk aspirasi milik warga (PBI #43).
+     * Jumlah komentar sama dengan yang tampil di kolom komentar (termasuk komentar pengusul sendiri).
+     * Dipanggil berkala oleh daftar Laporan Saya agar angkanya ikut berubah tanpa memuat ulang halaman.
+     */
+    public function respons(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $jumlah = Pengaduan::query()
+            ->where('user_id', $user->id)
+            ->where('jenis', JenisLaporan::Aspirasi)
+            ->withCount(['dukungan', 'komentar as komentar_terlihat_count' => fn ($query) => $query->tampilUntuk($user)])
+            ->get()
+            ->mapWithKeys(fn (Pengaduan $aspirasi): array => [
+                $aspirasi->id => [
+                    'dukungan' => $aspirasi->dukungan_count,
+                    'komentar' => $aspirasi->komentar_terlihat_count,
+                ],
+            ]);
+
+        return response()->json(['aspirasi' => $jumlah]);
+    }
+
     /**
      * Tampilkan riwayat laporan pengaduan & aspirasi milik warga yang sedang login (PBI #26).
      * Kriteria: Warga hanya melihat daftar laporan miliknya sendiri, terurut terbaru, status tampil di daftar.
@@ -47,7 +73,7 @@ class PengaduanController extends Controller
         ])->count();
 
         $pengaduans = (clone $baseQuery)
-            ->with(['kategori', 'lampiran', 'komentar' => fn ($query) => $query->tampil()])
+            ->with(['kategori', 'lampiran', 'komentar' => fn ($query) => $query->tampilUntuk($user)->with('user')])
             ->withCount(['dukungan', 'komentar as komentar_masuk_count' => fn ($query) => $query->komentarMasuk()])
             ->latest()
             ->paginate(50);
