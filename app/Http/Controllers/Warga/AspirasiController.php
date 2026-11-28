@@ -6,6 +6,7 @@ use App\Enums\StatusLaporan;
 use App\Http\Controllers\Controller;
 use App\Models\Kategori;
 use App\Models\Pengaduan;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -74,5 +75,23 @@ class AspirasiController extends Controller
                 ->loadCount('dukungan')
                 ->loadExists(['dukungan as didukung' => fn ($query) => $query->where('user_id', $user->id)]),
         ]);
+    }
+
+    /**
+     * Hapus aspirasi milik sendiri selama masih berstatus Diajukan (PBI #56).
+     * Memakai soft delete sehingga data tetap tersimpan di basis data.
+     */
+    public function destroy(Request $request, Pengaduan $pengaduan): RedirectResponse
+    {
+        abort_unless($pengaduan->isAspirasi(), 404);
+        Gate::authorize('delete', $pengaduan);
+
+        $pengaduan->delete();
+
+        // Kembali ke Laporan Saya bila dihapus dari halaman detail laporan, selain itu ke daftar aspirasi publik
+        $ruteTujuan = $request->input('asal') === 'laporan-saya' ? 'warga.pengaduan.index' : 'warga.aspirasi.index';
+
+        return redirect()->route($ruteTujuan)
+            ->with('success', 'Aspirasi "'.$pengaduan->judul.'" telah dihapus.');
     }
 }

@@ -23,6 +23,25 @@
                     <svg class="w-3.5 h-3.5 text-[#1F6B4F]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span>Laporan Saya</span>
                 </a>
+                {{-- Hapus aspirasi milik sendiri selama masih Diajukan (PBI #56) --}}
+                @if ($pengaduan->isAspirasi())
+                    @can('delete', $pengaduan)
+                        <form method="POST" action="{{ route('warga.aspirasi.destroy', $pengaduan) }}"
+                              data-konfirmasi="Aspirasi ini tidak akan tampil lagi untuk warga lain. Dukungan dan komentar pada aspirasi ini ikut tidak ditampilkan."
+                              data-konfirmasi-judul="Hapus aspirasi ini?"
+                              data-konfirmasi-tombol="Hapus"
+                              data-konfirmasi-jenis="bahaya">
+                            @csrf
+                            @method('DELETE')
+                            <input type="hidden" name="asal" value="laporan-saya">
+                            <button type="submit"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-red-200 bg-red-50 hover:bg-red-100 hover:border-red-300 text-red-700 text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                <span>Hapus Aspirasi</span>
+                            </button>
+                        </form>
+                    @endcan
+                @endif
                 <div class="flex items-center gap-2 sm:ms-2">
                     <span class="text-xs sm:text-sm text-gray-500 font-medium">Status Terkini:</span>
                     <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold shadow-xs border {{ $pengaduan->status->badgeClasses() }}">

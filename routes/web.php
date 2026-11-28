@@ -94,6 +94,7 @@ Route::middleware(['auth', 'role:warga'])->prefix('warga')->name('warga.')->grou
         // Ruang Aspirasi Publik (PBI #39, #40, #41)
         Route::get('/aspirasi', [WargaAspirasiController::class, 'index'])->name('aspirasi.index');
         Route::get('/aspirasi/{pengaduan}', [WargaAspirasiController::class, 'show'])->name('aspirasi.show');
+        Route::delete('/aspirasi/{pengaduan}', [WargaAspirasiController::class, 'destroy'])->name('aspirasi.destroy');
         Route::post('/aspirasi/{pengaduan}/dukungan', [DukunganController::class, 'store'])->name('aspirasi.dukungan.store');
         Route::delete('/aspirasi/{pengaduan}/dukungan', [DukunganController::class, 'destroy'])->name('aspirasi.dukungan.destroy');
 
