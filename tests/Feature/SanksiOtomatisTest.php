@@ -178,7 +178,8 @@ class SanksiOtomatisTest extends TestCase
 
         $this->post(route('komentar.store', $aspirasi), ['isi' => 'Komentar publik'])->assertForbidden();
         $this->get(route('warga.aspirasi.show', $aspirasi))
-            ->assertSee('Fitur Komentar Publik Anda sedang dibatasi')
+            ->assertSee('ibatasi hingga')
+            ->assertDontSee('Fitur Komentar Publik Anda sedang dibatasi')
             ->assertDontSee('Kirim Komentar');
         $this->post(route('komentar.store', $pengaduanSendiri), ['isi' => 'Komentar pada pengaduan'])
             ->assertSessionHas('status', 'komentar-berhasil-ditambahkan');

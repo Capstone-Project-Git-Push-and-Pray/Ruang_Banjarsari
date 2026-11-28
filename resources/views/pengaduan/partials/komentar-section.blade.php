@@ -171,9 +171,31 @@
             </div>
         </form>
     @elseif ($sanksiKomentar)
-        {{-- Komentar publik dibatasi sanksi (PBI #47, PBI #48) --}}
-        <div class="pt-4 border-t border-gray-100">
-            @include('warga.sanksi.partials.banner', ['sanksi' => $sanksiKomentar])
+        {{-- Komentar publik dibatasi sanksi (PBI #47, PBI #48): kolom tetap tampil namun terkunci --}}
+        @php
+            $berakhirSanksi = $sanksiKomentar->berakhir_pada?->locale('id');
+            $batasSanksiKomentar = $sanksiKomentar->permanen
+                ? 'sampai dibuka Admin Desa'
+                : 'hingga '.$berakhirSanksi->translatedFormat($berakhirSanksi->isCurrentYear() ? 'd M, H:i' : 'd M Y, H:i');
+        @endphp
+        <div class="shrink-0 flex items-center gap-3 pt-4 border-t border-gray-100">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 {{ $warnaAvatar($user) }} opacity-60" aria-hidden="true">
+                {{ $inisial($user->nama_lengkap) }}
+            </div>
+            <div role="status"
+                 title="{{ $sanksiKomentar->fitur->pembatasan() }}"
+                 class="flex-1 min-w-0 flex items-center gap-2 sm:gap-2.5 rounded-3xl bg-gray-100 border border-dashed border-gray-300 pl-3.5 pr-2.5 sm:px-4 py-2.5 cursor-not-allowed">
+                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <span class="flex-1 min-w-0 text-xs sm:text-sm text-gray-500 truncate">
+                    <span class="sm:hidden">Dibatasi {{ $batasSanksiKomentar }}</span>
+                    <span class="hidden sm:inline">Komentar dibatasi {{ $batasSanksiKomentar }}</span>
+                </span>
+                <a href="{{ route('warga.sanksi.index') }}" aria-label="Lihat alasan pembatasan komentar"
+                   class="shrink-0 inline-flex items-center text-xs font-semibold text-[#1F6B4F] hover:underline cursor-pointer">
+                    <svg class="w-4 h-4 sm:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="hidden sm:inline">Lihat alasan</span>
+                </a>
+            </div>
         </div>
     @else
         <div class="pt-4 border-t border-gray-100 text-center">
