@@ -3,6 +3,7 @@
     Berperan sebagai isian formulir biasa: pilihan baru dikirim saat formulir dikirim (misalnya tombol Terapkan).
     - Prop `placeholder`: teks tombol saat belum ada pilihan, tanpa ikut tampil sebagai opsi.
     - Prop `labelTersembunyi`: sembunyikan label secara visual (tetap terbaca pembaca layar), untuk baris filter ringkas.
+    - Prop `penanda`: lencana kecil per opsi, berbentuk [nilai => teks], misalnya ['spam' => 'Memicu sanksi'].
     Setiap pilihan memancarkan event `dropdown-changed` berisi { name, value } agar komponen induk dapat ikut bereaksi.
 --}}
 @props([
@@ -12,6 +13,7 @@
     'selected' => '',
     'placeholder' => null,
     'labelTersembunyi' => false,
+    'penanda' => [],
 ])
 
 @php
@@ -65,7 +67,13 @@
                     :class="selected === @js((string) $value)
                         ? 'bg-[#185840] text-white font-semibold'
                         : 'text-gray-700 hover:bg-emerald-50 hover:text-[#185840]'">
-                <span class="truncate">{{ $optionLabel }}</span>
+                <span class="flex items-center gap-2 min-w-0">
+                    <span class="truncate">{{ $optionLabel }}</span>
+                    @isset($penanda[$value])
+                        <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap"
+                              :class="selected === @js((string) $value) ? 'bg-white/20 text-white' : 'bg-red-50 text-red-700 border border-red-200'">{{ $penanda[$value] }}</span>
+                    @endisset
+                </span>
                 <svg x-show="selected === @js((string) $value)" class="w-4 h-4 text-white shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                 </svg>

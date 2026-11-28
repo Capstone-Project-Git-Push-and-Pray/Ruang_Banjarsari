@@ -187,6 +187,19 @@ class ModerasiKontenTest extends TestCase
             ->assertSessionHasErrors('tanggal_selesai');
     }
 
+    public function test_pilihan_alasan_hapus_menandai_alasan_yang_memicu_sanksi(): void
+    {
+        $respons = $this->actingAs($this->admin)->get(route('admin.aspirasi.show', $this->aspirasi));
+
+        $respons->assertOk()
+            ->assertSee('Alasan ini dihitung sebagai pelanggaran. Penulis aspirasi otomatis mendapat sanksi aspirasi');
+
+        $jumlahPemicu = collect(AlasanModerasi::cases())->filter->memicuSanksi()->count();
+        $this->assertSame(4, $jumlahPemicu);
+        // Satu lencana per alasan pemicu pada form aspirasi dan satu lagi pada form komentar di halaman yang sama
+        $this->assertSame($jumlahPemicu * 2, substr_count($respons->getContent(), '>Memicu sanksi</span>'));
+    }
+
     public function test_aspirasi_dihapus_dengan_alasan_yang_tercatat(): void
     {
         $this->actingAs($this->admin)
