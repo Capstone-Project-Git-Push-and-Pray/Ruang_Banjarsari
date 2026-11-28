@@ -261,7 +261,13 @@
                         </div>
                     @endif
 
-                    <div class="hidden sm:block mb-8 px-4">
+                    @include('warga.pengaduan.partials.alur-status-vertikal', [
+                        'langkahAlur' => array_column($aspirasiSteps, 'label'),
+                        'tahapSaatIni' => $currentStep,
+                        'tahapAkhirNegatif' => $isFinalDitolak,
+                    ])
+
+                    <div class="hidden lg:block mb-8 px-4">
                         <div class="flex items-center justify-between relative">
                             <div class="absolute top-1/2 start-0 end-0 -translate-y-1/2 h-1 bg-gray-200 z-0"></div>
                             @foreach ($aspirasiSteps as $stepItem)
@@ -306,7 +312,13 @@
                             ];
                             $currentStep = $statusOrder[$pengaduan->status->value] ?? 1;
                         @endphp
-                        <div class="hidden sm:block mb-8 px-4">
+                        @include('warga.pengaduan.partials.alur-status-vertikal', [
+                            'langkahAlur' => array_map(fn ($status) => $status->label(), $steps),
+                            'tahapSaatIni' => $currentStep,
+                            'tahapAkhirNegatif' => false,
+                        ])
+
+                        <div class="hidden lg:block mb-8 px-4">
                             <div class="flex items-center justify-between relative">
                                 <div class="absolute top-1/2 start-0 end-0 -translate-y-1/2 h-1 bg-gray-200 z-0"></div>
                                 @foreach ($steps as $idx => $step)
