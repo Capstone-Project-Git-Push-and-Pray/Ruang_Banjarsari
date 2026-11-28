@@ -361,11 +361,11 @@
                                 {{-- Dukungan & komentar warga (PBI #41, PBI #42) --}}
                                 <span class="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 bg-gray-50 px-2 py-0.5 rounded-lg border border-gray-200">
                                     <i data-lucide="thumbs-up" class="w-3 h-3 text-gray-400"></i>
-                                    <span>{{ $aspirasi->dukungan_count }} dukungan</span>
+                                    <span><x-angka-ringkas :nilai="$aspirasi->dukungan_count" /> dukungan</span>
                                 </span>
                                 <span class="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 bg-gray-50 px-2 py-0.5 rounded-lg border border-gray-200">
                                     <i data-lucide="message-circle" class="w-3 h-3 text-gray-400"></i>
-                                    <span>{{ $aspirasi->komentar_count }} komentar</span>
+                                    <span><x-angka-ringkas :nilai="$aspirasi->komentar_count" /> komentar</span>
                                 </span>
 
                                 @if ($aspirasi->isDisembunyikan())

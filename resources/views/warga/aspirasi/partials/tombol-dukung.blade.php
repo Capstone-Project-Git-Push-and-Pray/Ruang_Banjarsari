@@ -74,7 +74,7 @@
             <span>Dukung</span>
         </span>
     @endcan
-    <span class="text-sm font-bold text-gray-800 tabular-nums"
-          title="{{ $aspirasi->dukungan_count }} warga mendukung" :title="jumlah + ' warga mendukung'"
-          x-text="jumlah">{{ $aspirasi->dukungan_count }}</span>
+    <span class="text-sm font-bold text-gray-800 tabular-nums whitespace-nowrap"
+          title="{{ number_format($aspirasi->dukungan_count, 0, ',', '.') }} warga mendukung" :title="jumlah.toLocaleString('id-ID') + ' warga mendukung'"
+          x-text="window.formatAngkaRingkas(jumlah)"><x-angka-ringkas :nilai="$aspirasi->dukungan_count" /></span>
 </div>

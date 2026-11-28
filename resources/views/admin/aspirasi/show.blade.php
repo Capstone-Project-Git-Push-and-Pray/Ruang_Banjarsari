@@ -309,7 +309,7 @@
                             @else
                                 Aspirasi ini sedang terlihat oleh seluruh warga.
                             @endif
-                            {{ $pengaduan->dukungan_count }} warga mendukung.
+                            <x-angka-ringkas :nilai="$pengaduan->dukungan_count" /> warga mendukung.
                         </p>
                     </div>
                     <span class="px-3 py-1 rounded-full text-xs font-bold border {{ $pengaduan->isDisembunyikan() ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200' }}">

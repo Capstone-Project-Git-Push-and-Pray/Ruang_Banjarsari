@@ -104,6 +104,6 @@ class DukunganAspirasiTest extends TestCase
 
         $this->actingAs(User::factory()->adminDesa()->create())
             ->get(route('admin.aspirasi.index', ['urut' => 'dukungan']))
-            ->assertSeeInOrder(['Aspirasi Paling Dibutuhkan', '2 dukungan', 'Aspirasi Terbaru', '0 dukungan']);
+            ->assertSeeInOrder(['Aspirasi Paling Dibutuhkan', '>2</span>', 'dukungan', 'Aspirasi Terbaru', '>0</span>', 'dukungan'], false);
     }
 }

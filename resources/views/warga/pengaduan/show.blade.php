@@ -85,11 +85,11 @@
                     {{-- Respons warga lain (PBI #43) --}}
                     <div class="grid grid-cols-2 gap-3">
                         <div class="bg-white rounded-xl border border-sky-100 p-3">
-                            <span class="block text-xl font-extrabold text-gray-900">{{ $pengaduan->dukungan_count }}</span>
+                            <x-angka-ringkas :nilai="$pengaduan->dukungan_count" class="block text-xl font-extrabold text-gray-900" />
                             <span class="text-gray-600">warga mendukung</span>
                         </div>
                         <a href="#diskusi" class="bg-white rounded-xl border border-sky-100 p-3 hover:border-sky-300 transition-colors">
-                            <span class="block text-xl font-extrabold text-gray-900">{{ $pengaduan->komentar_masuk_count }}</span>
+                            <x-angka-ringkas :nilai="$pengaduan->komentar_masuk_count" class="block text-xl font-extrabold text-gray-900" />
                             <span class="text-gray-600">komentar dari warga lain dan aparatur</span>
                         </a>
                     </div>

@@ -27,7 +27,7 @@
         <div>
             <h3 class="text-base font-bold text-gray-900">
                 {{ $pengaduan->isAspirasi() ? 'Komentar' : 'Diskusi & Tanggapan' }}
-                <span class="text-gray-400 font-semibold">{{ $pengaduan->komentar->count() }}</span>
+                <x-angka-ringkas :nilai="$pengaduan->komentar->count()" class="text-gray-400 font-semibold" />
             </h3>
             <p class="text-xs text-gray-500 mt-0.5">{{ $pengaduan->isAspirasi() ? 'Komentar dapat dibaca seluruh warga dan aparatur desa' : 'Komunikasi dua arah antara warga pelapor dan aparatur desa' }}</p>
         </div>

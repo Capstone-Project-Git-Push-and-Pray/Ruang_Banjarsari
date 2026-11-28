@@ -88,3 +88,10 @@ const pulihkanPosisiGulir = (hapus) => {
 
 pulihkanPosisiGulir(false);
 window.addEventListener('load', () => pulihkanPosisiGulir(true));
+
+/**
+ * Angka ringkas bergaya Indonesia (1,3 rb, 25,3 jt, 1,2 M) untuk jumlah dukungan dan komentar,
+ * sama dengan komponen Blade <x-angka-ringkas>.
+ */
+const pemformatAngkaRingkas = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+window.formatAngkaRingkas = (angka) => pemformatAngkaRingkas.format(Number(angka) || 0);
