@@ -5,10 +5,13 @@
     Desktop (lg ke atas): tampil sebagai popup di tengah layar.
     Dibuka/ditutup dengan event yang sama seperti <x-modal>: open-modal dan close-modal.
     Elemen bertanda data-gulir-ke-bawah otomatis digulir ke bagian paling bawah setiap kali dibuka.
+    Prop `gulirDalam`: isi tidak digulir sebagai satu kesatuan; isi mengatur area gulirnya sendiri
+    (misalnya hanya daftar komentar), sehingga tidak ada dua gulir bertumpuk.
 --}}
 @props([
     'name',
     'show' => false,
+    'gulirDalam' => false,
 ])
 
 <div x-data="{
@@ -69,7 +72,7 @@
             <span class="w-10 h-1.5 rounded-full bg-gray-300"></span>
         </div>
 
-        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div class="flex-1 min-h-0 {{ $gulirDalam ? 'flex flex-col overflow-hidden' : 'overflow-y-auto overscroll-contain' }}">
             {{ $slot }}
         </div>
     </div>

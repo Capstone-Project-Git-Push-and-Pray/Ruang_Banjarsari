@@ -139,13 +139,13 @@
                     </x-modal>
 
                     {{-- Popup komentar publik (PBI #42): lembar bawah di ponsel/tablet, popup di desktop --}}
-                    <x-lembar-bawah name="komentar-aspirasi-{{ $aspirasi->id }}" :show="$bukaKomentar === $aspirasi->id">
-                        <div class="relative">
+                    <x-lembar-bawah name="komentar-aspirasi-{{ $aspirasi->id }}" :show="$bukaKomentar === $aspirasi->id" gulir-dalam>
+                        <div class="relative flex-1 min-h-0 flex flex-col">
                             <button type="button" x-on:click="$dispatch('close-modal', 'komentar-aspirasi-{{ $aspirasi->id }}')"
                                     class="absolute top-0 lg:top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer" aria-label="Tutup">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                             </button>
-                            <p class="px-6 sm:px-8 pt-1.5 lg:pt-6 pr-14 text-xs font-semibold text-gray-500 line-clamp-1">{{ $aspirasi->judul }}</p>
+                            <p class="shrink-0 px-6 sm:px-8 pt-1.5 lg:pt-6 pr-14 text-xs font-semibold text-gray-500 line-clamp-1">{{ $aspirasi->judul }}</p>
                             @include('pengaduan.partials.komentar-section', ['pengaduan' => $aspirasi, 'dalamPopup' => true])
                         </div>
                     </x-lembar-bawah>

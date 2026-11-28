@@ -1,7 +1,7 @@
 {{--
     Kolom komentar bergaya media sosial (PBI #33, #34, #42, #44, #47).
     Membutuhkan $pengaduan dengan relasi komentar.user. Variabel opsional $dalamPopup menampilkan
-    kolom tanpa bingkai kartu dan dengan daftar yang dapat digulir.
+    kolom tanpa bingkai kartu: judul dan kolom tulis tetap di tempat, hanya daftar komentar yang digulir.
 --}}
 @php
     $user = Auth::user();
@@ -21,9 +21,9 @@
 @endphp
 
 <div @if (! $dalamPopup) id="diskusi" @endif
-     class="{{ $dalamPopup ? 'px-6 sm:px-8 pb-6 pt-3' : 'bg-white p-6 sm:p-8 rounded-2xl shadow-xs border border-[#E2E8E4]' }} space-y-5">
+     class="{{ $dalamPopup ? 'flex-1 min-h-0 flex flex-col gap-5 px-6 sm:px-8 pb-6 pt-3' : 'bg-white p-6 sm:p-8 rounded-2xl shadow-xs border border-[#E2E8E4] space-y-5' }}">
     {{-- Judul & jumlah komentar --}}
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between {{ $dalamPopup ? 'shrink-0' : '' }}">
         <div>
             <h3 class="text-base font-bold text-gray-900">
                 {{ $pengaduan->isAspirasi() ? 'Komentar' : 'Diskusi & Tanggapan' }}
@@ -34,7 +34,7 @@
     </div>
 
     {{-- Daftar komentar, terlama di atas seperti percakapan --}}
-    <div class="space-y-4 {{ $dalamPopup ? 'max-h-[50vh] overflow-y-auto pr-1 -mr-1 overscroll-contain' : '' }}"
+    <div class="space-y-4 {{ $dalamPopup ? 'flex-1 min-h-0 overflow-y-auto pr-1 -mr-1 overscroll-contain' : '' }}"
          @if ($dalamPopup) data-gulir-ke-bawah x-data x-init="$nextTick(() => $el.scrollTop = $el.scrollHeight)" @endif>
         @forelse ($pengaduan->komentar as $komentar)
             @php
@@ -128,7 +128,7 @@
     {{-- Kolom tulis komentar --}}
     @if ($canComment)
         <form method="POST" action="{{ route('komentar.store', $pengaduan) }}" data-pertahankan-gulir
-              class="flex items-end gap-3 pt-4 border-t border-gray-100"
+              class="shrink-0 flex items-end gap-3 pt-4 border-t border-gray-100"
               x-data="{ isi: @js($isFormKomentarIni ? (string) old('isi') : '') }">
             @csrf
             <input type="hidden" name="form_komentar" value="{{ $pengaduan->id }}">
@@ -198,7 +198,7 @@
             </div>
         </div>
     @else
-        <div class="pt-4 border-t border-gray-100 text-center">
+        <div class="shrink-0 pt-4 border-t border-gray-100 text-center">
             <p class="text-xs text-gray-400">
                 @if ($pengaduan->isDisembunyikan())
                     Diskusi dikunci selama aspirasi ini disembunyikan oleh Admin Desa.
