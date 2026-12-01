@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h2 class="font-display font-bold text-xl sm:text-2xl text-gray-900 leading-tight">
                     Status Pendaftaran Akun Warga
@@ -9,7 +9,7 @@
                     Informasi verifikasi data kependudukan dan status keaktifan akun Anda di Desa Banjarsari.
                 </p>
             </div>
-            <div>
+            <div class="flex flex-wrap items-center gap-2.5">
                 @if ($user->isMenungguTinjauan())
                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
                         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
@@ -26,6 +26,19 @@
                         Akun Aktif
                     </span>
                 @endif
+
+                {{-- Keluar dari akun: satu-satunya jalan keluar bagi akun yang belum aktif --}}
+                <form method="POST" action="{{ route('logout') }}"
+                      data-konfirmasi="Anda dapat masuk kembali kapan saja untuk melihat hasil peninjauan pendaftaran."
+                      data-konfirmasi-judul="Keluar dari akun?"
+                      data-konfirmasi-tombol="Keluar">
+                    @csrf
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 shadow-2xs transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        Keluar
+                    </button>
+                </form>
             </div>
         </div>
     </x-slot>

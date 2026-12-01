@@ -42,6 +42,7 @@ class User extends Authenticatable
         'ditinjau_oleh',
         'ditinjau_pada',
         'persetujuan_pada',
+        'kebijakan_disetujui_pada',
         'wajib_ganti_password',
     ];
 
@@ -69,6 +70,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'ditinjau_pada' => 'datetime',
             'persetujuan_pada' => 'datetime',
+            'kebijakan_disetujui_pada' => 'datetime',
             'password' => 'hashed',
             'wajib_ganti_password' => 'boolean',
         ];

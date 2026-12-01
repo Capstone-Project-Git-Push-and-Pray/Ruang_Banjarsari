@@ -58,6 +58,12 @@ class DatabaseSeederTest extends TestCase
             $this->assertSame(StatusAkun::Aktif, $warga->status_akun);
         }
 
+        // Verifikasi pengaduan Dewi Lestari yang tertunda lebih dari 3 hari untuk uji pengingat Kepala Desa (F12)
+        $dewi = User::where('nik', '9999000000000004')->first();
+        $pengaduanTertunda = $dewi->pengaduan()->get()->filter->perluTindakLanjut()->pluck('judul');
+        $this->assertContains('Gorong-Gorong Tersumbat Sampah di Depan Mushola Dusun Krajan', $pengaduanTertunda);
+        $this->assertContains('Lampu Jalan Berkedip di Gang Menuju SD Negeri Krajan', $pengaduanTertunda);
+
         // Verifikasi Warga Menunggu Tinjauan
         $wargaPending = User::where('nik', '9999000000000002')->first();
         $this->assertNotNull($wargaPending);

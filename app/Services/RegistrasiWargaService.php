@@ -236,6 +236,7 @@ class RegistrasiWargaService
             'role' => Role::Warga,
             'status_akun' => $statusAkun,
             'persetujuan_pada' => $isCocok ? now() : null,
+            'kebijakan_disetujui_pada' => now(),
             'wajib_ganti_password' => false,
         ]);
     }

@@ -144,4 +144,19 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_permintaan_reset_password_dibatasi_tiga_kali_per_menit(): void
+    {
+        Notification::fake();
+        $this->freezeTime();
+
+        foreach (range(1, 3) as $percobaan) {
+            $this->from('/forgot-password')->post('/forgot-password', ['email' => 'warga@example.com'])->assertSessionHasNoErrors();
+        }
+
+        $response = $this->from('/forgot-password')->post('/forgot-password', ['email' => 'warga@example.com']);
+
+        $response->assertRedirect('/forgot-password');
+        $response->assertSessionHasErrors(['email' => 'Terlalu banyak percobaan. Silakan coba lagi dalam 60 detik.']);
+    }
 }

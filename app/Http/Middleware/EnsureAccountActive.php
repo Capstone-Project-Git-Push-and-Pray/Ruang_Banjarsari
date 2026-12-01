@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureAccountActive
 {
     /**
-     * Memastikan akun pengguna berstatus aktif sebelum dapat mengakses fitur tertentu (misalnya pengajuan laporan).
+     * Memastikan akun pengguna berstatus aktif sebelum dapat mengakses fitur warga (dashboard, laporan, aspirasi, sanksi).
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -19,7 +19,7 @@ class EnsureAccountActive
 
         if ($user && ! $user->isAktif()) {
             return redirect()->route('pendaftaran.status')
-                ->with('warning', 'Pengajuan laporan terkunci selama akun Anda belum aktif.');
+                ->with('warning', 'Fitur warga dapat digunakan setelah pendaftaran akun Anda disetujui Admin Desa.');
         }
 
         return $next($request);

@@ -82,10 +82,9 @@ Route::middleware('auth')->group(function () {
 
 // Grup Rute Warga
 Route::middleware(['auth', 'role:warga'])->prefix('warga')->name('warga.')->group(function () {
-    Route::get('/dashboard', [WargaDashboardController::class, 'index'])->name('dashboard');
-
-    // Rute fitur khusus warga yang mewajibkan status akun aktif (pengajuan laporan terkunci jika belum aktif)
+    // Seluruh fitur warga mewajibkan akun aktif; akun yang masih ditinjau atau ditolak diarahkan ke Status Pendaftaran
     Route::middleware(['akun.aktif'])->group(function () {
+        Route::get('/dashboard', [WargaDashboardController::class, 'index'])->name('dashboard');
         Route::get('/pengaduan', [WargaPengaduanController::class, 'index'])->name('pengaduan.index');
         Route::get('/pengaduan/buat', [WargaPengaduanController::class, 'create'])->name('pengaduan.create');
         Route::post('/pengaduan', [WargaPengaduanController::class, 'store'])->name('pengaduan.store');

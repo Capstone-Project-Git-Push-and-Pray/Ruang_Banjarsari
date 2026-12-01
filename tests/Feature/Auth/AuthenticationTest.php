@@ -235,6 +235,47 @@ class AuthenticationTest extends TestCase
         }
     }
 
+    public function test_login_dari_tab_lama_mengganti_sesi_akun_lain_dengan_akun_yang_dikirim(): void
+    {
+        $wargaLama = User::factory()->warga()->create(['nik' => '3201000000000001']);
+        $wargaBaru = User::factory()->warga()->create(['nik' => '3201000000000002']);
+
+        $this->actingAs($wargaLama)
+            ->post('/login', ['login' => '3201000000000002', 'password' => 'password'])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($wargaBaru);
+    }
+
+    public function test_login_gagal_dari_tab_lama_tidak_meninggalkan_sesi_akun_lain(): void
+    {
+        $wargaLama = User::factory()->warga()->create(['nik' => '3201000000000001']);
+        User::factory()->warga()->create(['nik' => '3201000000000002']);
+
+        $this->actingAs($wargaLama)
+            ->post('/login', ['login' => '3201000000000002', 'password' => 'salah-sandi'])
+            ->assertSessionHasErrors('login');
+
+        $this->assertGuest();
+    }
+
+    public function test_akun_menunggu_tinjauan_hanya_dapat_membuka_status_pendaftaran_dan_dapat_keluar(): void
+    {
+        $pendaftar = User::factory()->warga()->menungguTinjauan()->create();
+
+        $this->actingAs($pendaftar)->get(route('warga.dashboard'))
+            ->assertRedirect(route('pendaftaran.status'));
+        $this->actingAs($pendaftar)->get(route('warga.aspirasi.index'))
+            ->assertRedirect(route('pendaftaran.status'));
+        $this->actingAs($pendaftar)->get(route('pendaftaran.status'))
+            ->assertOk()
+            ->assertSee(route('logout'), false)
+            ->assertSee('Keluar');
+
+        $this->actingAs($pendaftar)->post(route('logout'));
+        $this->assertGuest();
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();

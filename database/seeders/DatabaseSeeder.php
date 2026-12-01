@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             AspirasiSeeder::class,
             ModerasiSeeder::class,
             KomentarSeeder::class,
+            PengaduanTertundaSeeder::class,
         ]);
     }
 }

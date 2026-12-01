@@ -53,6 +53,7 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($user);
         $this->assertSame(StatusAkun::Aktif, $user->status_akun);
         $this->assertNotNull($user->persetujuan_pada);
+        $this->assertNotNull($user->kebijakan_disetujui_pada);
 
         $response->assertRedirect(route('dashboard'));
     }
@@ -112,6 +113,36 @@ class RegistrationTest extends TestCase
         $this->assertSame(StatusAkun::MenungguTinjauan, $user->status_akun);
 
         $response->assertRedirect(route('pendaftaran.status'));
+    }
+
+    public function test_pendaftar_nik_tidak_dikenal_tidak_mendapat_akses_fitur_warga_setelah_daftar_maupun_login_ulang(): void
+    {
+        $this->post('/register', [
+            'nama_lengkap' => 'Warga Baru Belum Terdata',
+            'nik' => '3207011205958888',
+            'tanggal_lahir' => '1992-02-02',
+            'alamat' => 'Jl. Kenanga No. 9',
+            'rt' => '004',
+            'rw' => '002',
+            'dusun' => 'Dusun Krajan',
+            'email' => 'baru@example.com',
+            'telepon' => '081200000009',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'persetujuan' => '1',
+        ])->assertRedirect(route('pendaftaran.status'));
+
+        foreach (['warga.dashboard', 'warga.pengaduan.index', 'warga.pengaduan.create', 'warga.aspirasi.index', 'warga.sanksi.index'] as $rute) {
+            $this->get(route($rute))->assertRedirect(route('pendaftaran.status'));
+        }
+
+        // Keluar, buka dashboard warga (tersimpan sebagai tujuan setelah login), lalu masuk lagi
+        $this->post(route('logout'));
+        $this->get(route('warga.dashboard'))->assertRedirect(route('login'));
+        $this->post('/login', ['login' => '3207011205958888', 'password' => 'password123'])
+            ->assertRedirect(route('warga.dashboard'));
+        $this->get(route('warga.dashboard'))->assertRedirect(route('pendaftaran.status'));
+        $this->get(route('pendaftaran.status'))->assertOk()->assertSee('Keluar');
     }
 
     public function test_name_normalization_ignores_casing_and_excessive_whitespace(): void
@@ -422,5 +453,27 @@ class RegistrationTest extends TestCase
         $this->assertSame(StatusAkun::MenungguTinjauan, $user->status_akun);
         $this->assertNull($user->alasan_penolakan);
         $response->assertRedirect(route('pendaftaran.status'));
+    }
+
+    public function test_pesan_validasi_bawaan_tampil_dalam_bahasa_indonesia(): void
+    {
+        $response = $this->from('/register')->post('/register', ['rt' => '0011']);
+
+        $response->assertSessionHasErrors(['rt' => 'RT tidak boleh lebih dari 3 karakter.']);
+    }
+
+    public function test_registrasi_dibatasi_lima_percobaan_per_menit(): void
+    {
+        $this->freezeTime();
+
+        foreach (range(1, 5) as $percobaan) {
+            $this->from('/register')->post('/register', [])->assertSessionDoesntHaveErrors(['nik' => 'Terlalu banyak percobaan. Silakan coba lagi dalam 60 detik.']);
+        }
+
+        $response = $this->from('/register')->post('/register', ['nama_lengkap' => 'Budi Santoso']);
+
+        $response->assertRedirect('/register');
+        $response->assertSessionHasErrors(['nik' => 'Terlalu banyak percobaan. Silakan coba lagi dalam 60 detik.']);
+        $response->assertSessionHasInput('nama_lengkap', 'Budi Santoso');
     }
 }
