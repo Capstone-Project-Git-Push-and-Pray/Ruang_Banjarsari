@@ -221,6 +221,7 @@ class RegistrasiWargaServiceTest extends TestCase
         $this->assertSame(StatusAkun::Aktif, $user->status_akun);
         $this->assertSame($admin->id, $user->ditinjau_oleh);
         $this->assertNotNull($user->ditinjau_pada);
+        $this->assertNotNull($user->persetujuan_pada);
         $this->assertNull($user->alasan_penolakan);
     }
 

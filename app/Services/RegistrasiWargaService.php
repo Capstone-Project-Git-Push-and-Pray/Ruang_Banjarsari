@@ -291,6 +291,7 @@ class RegistrasiWargaService
             'alasan_penolakan' => null,
             'ditinjau_oleh' => $admin->id,
             'ditinjau_pada' => now(),
+            'persetujuan_pada' => now(),
         ]);
 
         return $user;
