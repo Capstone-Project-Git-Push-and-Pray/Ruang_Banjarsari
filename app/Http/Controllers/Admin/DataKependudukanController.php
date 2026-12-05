@@ -37,6 +37,12 @@ class DataKependudukanController extends Controller
             $query->where('dusun', $dusun);
         }
 
+        // Filter berdasarkan Jenis Kelamin (nilai di luar pilihan diabaikan)
+        $jenisKelamin = $request->query('jenis_kelamin');
+        if (in_array($jenisKelamin, DataKependudukan::PILIHAN_JENIS_KELAMIN, true)) {
+            $query->where('jenis_kelamin', $jenisKelamin);
+        }
+
         // Filter status kepemilikan akun SILAFA
         if ($statusAkun = $request->filled('status_akun') ? (string) $request->input('status_akun') : null) {
             if ($statusAkun === 'aktif') {

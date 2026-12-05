@@ -114,6 +114,27 @@ class DataKependudukanTest extends TestCase
     }
 
     /**
+     * Filter berdasarkan jenis kelamin; nilai di luar pilihan diabaikan.
+     */
+    public function test_admin_dapat_memfilter_penduduk_berdasarkan_jenis_kelamin(): void
+    {
+        $admin = User::factory()->adminDesa()->create();
+        DataKependudukan::factory()->create(['nama_lengkap' => 'WARGA LAKI', 'jenis_kelamin' => 'Laki-laki']);
+        DataKependudukan::factory()->create(['nama_lengkap' => 'WARGA PEREMPUAN', 'jenis_kelamin' => 'Perempuan']);
+
+        $this->actingAs($admin)->get(route('admin.kependudukan.index', ['jenis_kelamin' => 'Perempuan']))
+            ->assertOk()
+            ->assertSee('WARGA PEREMPUAN')
+            ->assertDontSee('WARGA LAKI')
+            ->assertSee('name="jenis_kelamin"', false);
+
+        $this->actingAs($admin)->get(route('admin.kependudukan.index', ['jenis_kelamin' => 'lainnya']))
+            ->assertOk()
+            ->assertSee('WARGA PEREMPUAN')
+            ->assertSee('WARGA LAKI');
+    }
+
+    /**
      * Filter berdasarkan status akun SILAFA.
      */
     public function test_admin_dapat_memfilter_penduduk_berdasarkan_status_akun(): void

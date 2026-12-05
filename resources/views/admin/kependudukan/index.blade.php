@@ -186,7 +186,7 @@
             <form id="filterKependudukanForm" method="GET" action="{{ route('admin.kependudukan.index') }}" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
                     {{-- Input Pencarian Utama (Nama / NIK / Alamat) --}}
-                    <div class="md:col-span-6">
+                    <div class="md:col-span-3">
                         <label for="search" class="block text-xs font-bold text-gray-700 mb-1.5">Kata Kunci Pencarian</label>
                         <div class="relative">
                             <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -194,7 +194,7 @@
                                    id="search"
                                    name="search"
                                    value="{{ request('search') }}"
-                                   placeholder="Cari berdasarkan Nama Lengkap, NIK 16 Digit, atau Alamat..."
+                                   placeholder="Nama, NIK, atau alamat..."
                                    class="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[#E2E8E4] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] transition bg-gray-50/40" />
                         </div>
                     </div>
@@ -262,6 +262,77 @@
                                             : 'text-gray-700 hover:bg-emerald-50 hover:text-[#185840]'">
                                     <span>{{ $dusunName }}</span>
                                     <svg x-show="selected === '{{ addslashes($dusunName) }}'" class="w-4 h-4 text-white shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Filter Berdasarkan Jenis Kelamin (Custom Dropdown) --}}
+                    @php
+                        $jenisKelaminOptions = array_combine(\App\Models\DataKependudukan::PILIHAN_JENIS_KELAMIN, \App\Models\DataKependudukan::PILIHAN_JENIS_KELAMIN);
+                        $currentJenisKelaminValue = in_array(request('jenis_kelamin'), \App\Models\DataKependudukan::PILIHAN_JENIS_KELAMIN, true) ? request('jenis_kelamin') : '';
+                        $currentJenisKelaminLabel = $jenisKelaminOptions[$currentJenisKelaminValue] ?? 'Semua Jenis Kelamin';
+                    @endphp
+                    <div class="md:col-span-3 relative" x-data="{
+                        open: false,
+                        selected: '{{ $currentJenisKelaminValue }}',
+                        selectedLabel: '{{ $currentJenisKelaminLabel }}',
+                        select(val, label) {
+                            this.selected = val;
+                            this.selectedLabel = label;
+                            this.open = false;
+                        }
+                    }">
+                        <label class="block text-xs font-bold text-gray-700 mb-1.5">Jenis Kelamin</label>
+                        <input type="hidden" name="jenis_kelamin" :value="selected">
+
+                        <button type="button"
+                                @click="open = !open"
+                                class="w-full flex items-center justify-between text-xs rounded-xl border border-[#E2E8E4] py-2 px-3 text-gray-800 bg-gray-50/40 hover:bg-white focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] transition-all cursor-pointer shadow-2xs"
+                                :class="selected !== '' ? 'border-[#185840] text-[#185840] font-semibold bg-[#F4F9F6]' : ''">
+                            <span class="truncate font-medium" x-text="selectedLabel"></span>
+                            <svg class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0 ml-1.5"
+                                 :class="open ? 'rotate-180 text-[#1F6B4F]' : ''"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+
+                        <div x-show="open"
+                             @click.outside="open = false"
+                             x-cloak
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+                             class="absolute z-30 w-full mt-1.5 bg-white rounded-2xl shadow-xl border border-gray-100 max-h-64 overflow-y-auto text-xs focus:outline-none overscroll-contain">
+
+                            {{-- Option: Semua Jenis Kelamin --}}
+                            <button type="button"
+                                    @click="select('', 'Semua Jenis Kelamin')"
+                                    class="w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl"
+                                    :class="selected === ''
+                                        ? 'bg-[#185840] text-white font-semibold'
+                                        : 'text-gray-700 hover:bg-emerald-50 hover:text-[#185840]'">
+                                <span>Semua Jenis Kelamin</span>
+                                <svg x-show="selected === ''" class="w-4 h-4 text-white shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </button>
+
+                            @foreach ($jenisKelaminOptions as $val => $lbl)
+                                <button type="button"
+                                        @click="select('{{ $val }}', '{{ $lbl }}')"
+                                        class="w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl"
+                                        :class="selected === '{{ $val }}'
+                                            ? 'bg-[#185840] text-white font-semibold'
+                                            : 'text-gray-700 hover:bg-emerald-50 hover:text-[#185840]'">
+                                    <span>{{ $lbl }}</span>
+                                    <svg x-show="selected === '{{ $val }}'" class="w-4 h-4 text-white shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                     </svg>
                                 </button>
@@ -349,7 +420,7 @@
                 {{-- Action Buttons Filter --}}
                 <div class="flex items-center justify-between pt-1">
                     <div class="text-xs text-gray-500">
-                        @if (request()->filled('search') || request()->filled('dusun') || request()->filled('status_akun'))
+                        @if (request()->filled('search') || request()->filled('dusun') || request()->filled('jenis_kelamin') || request()->filled('status_akun'))
                             <span>Menemukan <strong>{{ $pendudukList->total() }}</strong> hasil pencarian</span>
                         @else
                             <span>Total terdata: <strong>{{ $pendudukList->total() }}</strong> warga</span>
@@ -357,7 +428,7 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        @if (request()->filled('search') || request()->filled('dusun') || request()->filled('status_akun'))
+                        @if (request()->filled('search') || request()->filled('dusun') || request()->filled('jenis_kelamin') || request()->filled('status_akun'))
                             <a href="{{ route('admin.kependudukan.index') }}"
                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-100 transition">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-gray-400"></i>
@@ -558,7 +629,7 @@
                                                 Tidak ada data warga yang cocok dengan kata kunci atau filter pencarian yang Anda tentukan.
                                             </p>
                                         </div>
-                                        @if (request()->filled('search') || request()->filled('dusun') || request()->filled('status_akun'))
+                                        @if (request()->filled('search') || request()->filled('dusun') || request()->filled('jenis_kelamin') || request()->filled('status_akun'))
                                             <a href="{{ route('admin.kependudukan.index') }}"
                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1F6B4F] text-white text-xs font-semibold hover:bg-[#174B39] transition">
                                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
