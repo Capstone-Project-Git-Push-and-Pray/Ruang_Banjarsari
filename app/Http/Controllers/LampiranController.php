@@ -11,11 +11,13 @@ class LampiranController extends Controller
 {
     /**
      * Tampilkan berkas foto lampiran kepada pengguna yang berhak (PBI #25, PBI #38).
-     * Lampiran yang tidak boleh dilihat diperlakukan seolah tidak ada (404).
+     * Laporan yang sudah dihapus atau berkas yang hilang: 404.
+     * Lampiran laporan milik orang lain yang tidak boleh dilihat: 403.
      */
     public function show(Lampiran $lampiran): StreamedResponse
     {
-        abort_unless(Gate::allows('view', $lampiran), 404);
+        abort_if($lampiran->pengaduan === null, 404);
+        abort_unless(Gate::allows('view', $lampiran), 403, 'Anda tidak memiliki izin untuk membuka lampiran ini karena lampiran tersebut milik laporan warga lain.');
 
         $disk = Storage::disk(Lampiran::DISK);
         abort_unless($disk->exists($lampiran->path), 404);

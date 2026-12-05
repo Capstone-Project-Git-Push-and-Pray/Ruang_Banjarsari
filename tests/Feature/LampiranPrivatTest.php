@@ -6,6 +6,7 @@ use App\Models\Lampiran;
 use App\Models\Pengaduan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -45,7 +46,7 @@ class LampiranPrivatTest extends TestCase
             $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         }
 
-        $this->actingAs(User::factory()->warga()->create())->get($lampiran->url)->assertNotFound();
+        $this->actingAs(User::factory()->warga()->create())->get($lampiran->url)->assertForbidden();
     }
 
     public function test_pengunjung_tanpa_login_diarahkan_ke_halaman_masuk(): void
@@ -60,7 +61,7 @@ class LampiranPrivatTest extends TestCase
         $lampiran = $this->buatLampiran(Pengaduan::factory()->aspirasi()->create());
 
         $this->actingAs(User::factory()->warga()->create())->get($lampiran->url)->assertOk();
-        $this->actingAs(User::factory()->warga()->menungguTinjauan()->create())->get($lampiran->url)->assertNotFound();
+        $this->actingAs(User::factory()->warga()->menungguTinjauan()->create())->get($lampiran->url)->assertForbidden();
     }
 
     public function test_foto_aspirasi_tersembunyi_hanya_dapat_dibuka_pengusul_dan_pihak_desa(): void
@@ -68,7 +69,7 @@ class LampiranPrivatTest extends TestCase
         $aspirasi = Pengaduan::factory()->aspirasi()->disembunyikan()->create();
         $lampiran = $this->buatLampiran($aspirasi);
 
-        $this->actingAs(User::factory()->warga()->create())->get($lampiran->url)->assertNotFound();
+        $this->actingAs(User::factory()->warga()->create())->get($lampiran->url)->assertForbidden();
         $this->actingAs($aspirasi->user)->get($lampiran->url)->assertOk();
         $this->actingAs(User::factory()->adminDesa()->create())->get($lampiran->url)->assertOk();
     }
@@ -111,5 +112,40 @@ class LampiranPrivatTest extends TestCase
 
         Storage::disk('public')->assertExists(self::PATH, 'foto-lama');
         Storage::disk('local')->assertExists(self::PATH, 'isi-berbeda');
+    }
+
+    public function test_lampiran_milik_warga_lain_menampilkan_halaman_403_bertema(): void
+    {
+        $lampiran = $this->buatLampiran(Pengaduan::factory()->create());
+
+        $this->actingAs(User::factory()->warga()->create())->get($lampiran->url)
+            ->assertForbidden()
+            ->assertSee('Kesalahan 403')
+            ->assertSee('Akses Tidak Diizinkan')
+            ->assertSee('lampiran tersebut milik laporan warga lain');
+    }
+
+    public function test_halaman_yang_tidak_ada_menampilkan_halaman_404_bertema(): void
+    {
+        $this->get('/halaman-yang-tidak-pernah-ada')
+            ->assertNotFound()
+            ->assertSee('Kesalahan 404')
+            ->assertSee('Halaman Tidak Ditemukan')
+            ->assertSee('SILAFA Banjarsari');
+    }
+
+    public function test_kode_galat_tanpa_halaman_khusus_memakai_halaman_cadangan_bertema(): void
+    {
+        $this->get('/logout')
+            ->assertStatus(405)
+            ->assertSee('Kesalahan 405')
+            ->assertSee('Metode Tidak Diizinkan');
+
+        Route::get('/uji-galat-502', fn () => abort(502));
+
+        $this->get('/uji-galat-502')
+            ->assertStatus(502)
+            ->assertSee('Kesalahan 502')
+            ->assertSee('Terjadi Kesalahan pada Sistem');
     }
 }
