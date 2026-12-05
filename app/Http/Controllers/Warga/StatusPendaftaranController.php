@@ -40,7 +40,7 @@ class StatusPendaftaranController extends Controller
         }
 
         $validated = $request->validate([
-            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'nama_lengkap' => ['required', 'string', 'min:3', 'max:255', 'regex:/^[\pL\s]+$/u'],
             'tanggal_lahir' => ['required', 'date'],
             'alamat' => ['required', 'string'],
             'rt' => ['required', 'string', 'max:3'],
@@ -58,6 +58,8 @@ class StatusPendaftaranController extends Controller
             'whatsapp' => ['nullable', 'string', 'max:20'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap sesuai KTP wajib diisi.',
+            'nama_lengkap.regex' => 'Nama lengkap hanya boleh berisi huruf dan spasi.',
+            'nama_lengkap.min' => 'Nama lengkap minimal 3 huruf.',
             'tanggal_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tanggal_lahir.date' => 'Format tanggal lahir tidak valid.',
             'alamat.required' => 'Alamat tempat tinggal wajib diisi.',

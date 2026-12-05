@@ -28,7 +28,7 @@ class RegisteredUserController extends Controller
     public function store(Request $request, RegistrasiWargaService $service, VerifikasiEmailService $verifikasiEmail): RedirectResponse
     {
         $validated = $request->validate([
-            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'nama_lengkap' => ['required', 'string', 'min:3', 'max:255', 'regex:/^[\pL\s]+$/u'],
             'nik' => ['required', 'string', 'size:16', 'regex:/^[0-9]{16}$/', 'unique:'.User::class.',nik'],
             'tanggal_lahir' => ['required', 'date'],
             'alamat' => ['required', 'string'],
@@ -42,6 +42,8 @@ class RegisteredUserController extends Controller
             'persetujuan' => ['accepted'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap sesuai KTP wajib diisi.',
+            'nama_lengkap.regex' => 'Nama lengkap hanya boleh berisi huruf dan spasi.',
+            'nama_lengkap.min' => 'Nama lengkap minimal 3 huruf.',
             'nik.required' => 'NIK wajib diisi.',
             'nik.size' => 'NIK harus berjumlah 16 digit.',
             'nik.regex' => 'NIK harus berupa 16 digit angka.',

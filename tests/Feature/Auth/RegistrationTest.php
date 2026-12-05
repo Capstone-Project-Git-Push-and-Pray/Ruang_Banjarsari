@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\KodeVerifikasiEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -252,6 +253,56 @@ class RegistrationTest extends TestCase
 
         $response->assertSessionHasErrors('nik');
         $this->assertGuest();
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function identitasTidakValid(): array
+    {
+        return [
+            'NIK berisi huruf' => ['nik', '9999000000000AAB', 'NIK harus berupa 16 digit angka.'],
+            'NIK berisi simbol' => ['nik', '9999-0000-0000-1', 'NIK harus berupa 16 digit angka.'],
+            'nama berisi angka' => ['nama_lengkap', 'DANANG 2 WICAKSONO', 'Nama lengkap hanya boleh berisi huruf dan spasi.'],
+            'nama berisi simbol' => ['nama_lengkap', 'DANANG@WICAKSONO', 'Nama lengkap hanya boleh berisi huruf dan spasi.'],
+            'nama terlalu pendek' => ['nama_lengkap', 'AB', 'Nama lengkap minimal 3 huruf.'],
+        ];
+    }
+
+    #[DataProvider('identitasTidakValid')]
+    public function test_nik_hanya_angka_dan_nama_hanya_huruf(string $field, string $nilai, string $pesan): void
+    {
+        $data = [
+            'nama_lengkap' => 'DANANG WICAKSONO',
+            'nik' => '9999000000000099',
+            'tanggal_lahir' => '1987-01-19',
+            'alamat' => 'Jl. Merpati No. 10',
+            'rt' => '001',
+            'rw' => '002',
+            'dusun' => 'Dusun Krajan',
+            'telepon' => '081234567890',
+            'email' => 'danang@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'persetujuan' => '1',
+        ];
+        $data[$field] = $nilai;
+
+        $this->post('/register', $data)->assertSessionHasErrors([$field => $pesan]);
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'danang@example.com']);
+    }
+
+    public function test_form_registrasi_memuat_penyaring_input_dan_peringatan_identitas(): void
+    {
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('x-on:input="saringNik($event)"', false)
+            ->assertSee('x-on:input="saringNama($event)"', false)
+            ->assertSee('inputmode="numeric"', false)
+            ->assertSee('id="galat-nik"', false)
+            ->assertSee('id="galat-nama"', false);
     }
 
     public function test_registration_enforces_one_nik_one_account(): void

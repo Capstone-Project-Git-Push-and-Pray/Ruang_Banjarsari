@@ -55,18 +55,121 @@
     <main class="flex-1 py-8 sm:py-12"
           x-data="{
               currentStep: {{ $errors->hasAny(['password', 'password_confirmation', 'persetujuan']) ? 4 : ($errors->hasAny(['email', 'telepon', 'whatsapp']) ? 3 : ($errors->hasAny(['alamat', 'rt', 'rw', 'dusun']) ? 2 : 1)) }},
-              nik: '{{ old('nik', '') }}',
+              nik: @js(old('nik', '')),
+              nama: @js(old('nama_lengkap', '')),
+              galat: { nama: @js($errors->first('nama_lengkap')), nik: @js($errors->first('nik')) },
               gender: '{{ old('jenis_kelamin', 'Laki-laki') }}',
               showPassword: false,
               showConfirmPassword: false,
-              nextStep() {
-                  const panel = this.$root.querySelector(`[data-step='${this.currentStep}']`);
-                  const fieldTidakValid = panel ? [...panel.querySelectorAll('input, select, textarea')].find((field) => ! field.checkValidity()) : null;
-                  if (fieldTidakValid) {
-                      fieldTidakValid.reportValidity();
+              // Nama hanya huruf dan spasi; karakter lain langsung dibuang saat diketik atau ditempel
+              saringNama(event) {
+                  const ketikan = event.target.value.toUpperCase();
+                  const tanpaSimbol = ketikan.replace(/[^\p{L}\s]/gu, '');
+                  const bersih = tanpaSimbol.replace(/\s{2,}/g, ' ');
+                  this.galat.nama = tanpaSimbol !== ketikan ? 'Nama lengkap hanya boleh berisi huruf dan spasi.' : '';
+                  this.nama = bersih;
+                  event.target.value = bersih;
+              },
+              // NIK hanya angka; karakter lain langsung dibuang saat diketik atau ditempel
+              saringNik(event) {
+                  const bersih = event.target.value.replace(/\D/g, '').slice(0, 16);
+                  this.galat.nik = bersih !== event.target.value ? 'NIK hanya boleh berisi angka.' : '';
+                  this.nik = bersih;
+                  event.target.value = bersih;
+              },
+              validasiIdentitas() {
+                  const nama = this.nama.trim();
+                  this.galat.nama = nama === '' ? 'Nama lengkap sesuai KTP wajib diisi.'
+                      : (! /^[\p{L}\s]+$/u.test(nama) ? 'Nama lengkap hanya boleh berisi huruf dan spasi.'
+                      : (nama.replace(/\s/g, '').length < 3 ? 'Nama lengkap minimal 3 huruf.' : ''));
+                  this.galat.nik = this.nik === '' ? 'NIK wajib diisi.'
+                      : (! /^\d+$/.test(this.nik) ? 'NIK hanya boleh berisi angka.'
+                      : (this.nik.length !== 16 ? `NIK harus 16 digit angka (baru ${this.nik.length} digit).` : ''));
+                  const pertama = this.galat.nama ? 'nama_lengkap' : (this.galat.nik ? 'nik' : null);
+                  if (pertama) { this.$root.querySelector(`#${pertama}`).focus(); }
+                  return pertama === null;
+              },
+              // Pesan peringatan untuk satu field berdasarkan aturan HTML-nya (wajib, format email, panjang minimal)
+              pesanGalat(field) {
+                  const label = (this.$root.querySelector(`label[for='${field.id}']`)?.innerText ?? 'Kolom ini')
+                      .replace('*', '').replace(/\(Opsional\)/i, '').trim();
+                  const v = field.validity;
+                  if (field.type === 'checkbox') { return 'Anda wajib menyetujui kebijakan privasi dan ketentuan yang berlaku.'; }
+                  if (v.valueMissing) { return `${label} wajib diisi.`; }
+                  if (v.typeMismatch && field.type === 'email') { return 'Format alamat email tidak valid. Contoh: nama@email.com'; }
+                  if (v.tooShort) { return `${label} minimal ${field.minLength} karakter.`; }
+                  if (v.customError) { return field.validationMessage; }
+                  if (v.patternMismatch) { return field.dataset.pesanPola ?? `Format ${label} tidak sesuai.`; }
+                  return field.validationMessage;
+              },
+              // Tampilkan peringatan merah di bawah field, sama seperti NIK dan Nama
+              tandaiGalat(field, pesan) {
+                  const wadah = field.type === 'checkbox' ? field.closest('label') ?? field : (field.closest('.relative') ?? field);
+                  let galat = wadah.parentElement.querySelector(`[data-galat-untuk='${field.name}']`);
+                  if (! galat) {
+                      galat = document.createElement('p');
+                      galat.dataset.galatUntuk = field.name;
+                      galat.setAttribute('role', 'alert');
+                      galat.className = 'flex items-center gap-1.5 mt-1.5 text-xs font-medium text-rose-600';
+                      galat.innerHTML = '<svg class=\'w-3.5 h-3.5 shrink-0\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\' aria-hidden=\'true\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z\'/></svg><span></span>';
+                      wadah.insertAdjacentElement('afterend', galat);
+                  }
+                  galat.querySelector('span').textContent = pesan;
+                  field.setAttribute('aria-invalid', 'true');
+                  field.classList.add('border-rose-400', 'ring-1', 'ring-rose-200');
+              },
+              // Konfirmasi kata sandi harus sama dengan kata sandi
+              sinkronKonfirmasi() {
+                  const sandi = this.$root.querySelector('#password');
+                  const konfirmasi = this.$root.querySelector('#password_confirmation');
+                  if (! sandi || ! konfirmasi) { return; }
+                  konfirmasi.setCustomValidity(konfirmasi.value !== '' && konfirmasi.value !== sandi.value ? 'Konfirmasi kata sandi tidak cocok.' : '');
+              },
+              bersihkanGalat(field) {
+                  if (! field?.name || field.id === 'nama_lengkap' || field.id === 'nik') { return; }
+                  if (field.id === 'password' || field.id === 'password_confirmation') {
+                      this.sinkronKonfirmasi();
+                      const konfirmasi = this.$root.querySelector('#password_confirmation');
+                      if (field.id === 'password' && konfirmasi.getAttribute('aria-invalid') === 'true') { this.bersihkanGalat(konfirmasi); }
+                  }
+                  if (! field.checkValidity()) { if (field.getAttribute('aria-invalid') === 'true') { this.tandaiGalat(field, this.pesanGalat(field)); } return; }
+                  this.$root.querySelector(`[data-galat-untuk='${field.name}']`)?.remove();
+                  field.removeAttribute('aria-invalid');
+                  field.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+              },
+              tahapValid(tahap) {
+                  if (tahap === 4) { this.sinkronKonfirmasi(); }
+                  const identitasValid = tahap !== 1 || this.validasiIdentitas();
+                  const panel = this.$root.querySelector(`[data-step='${tahap}']`);
+                  const fieldTidakValid = panel
+                      ? [...panel.querySelectorAll('input, select, textarea')].filter((field) => field.id !== 'nama_lengkap' && field.id !== 'nik' && ! field.checkValidity())
+                      : [];
+                  fieldTidakValid.forEach((field) => this.tandaiGalat(field, this.pesanGalat(field)));
+                  if (identitasValid && fieldTidakValid.length) { fieldTidakValid[0].focus(); }
+                  return identitasValid && fieldTidakValid.length === 0;
+              },
+              // Enter di tahap 1-3 berlaku seperti tombol Lanjutkan untuk tahap itu saja;
+              // tahap 4 baru divalidasi saat Selesaikan Pendaftaran ditekan
+              kirimFormulir(event) {
+                  if (this.currentStep < 4) {
+                      event.preventDefault();
+                      this.nextStep();
                       return;
                   }
+                  if (! this.tahapValid(4)) { event.preventDefault(); }
+              },
+              nextStep() {
+                  if (! this.tahapValid(this.currentStep)) { return; }
                   if (this.currentStep < 4) this.currentStep++;
+                  window.scrollTo({ top: 120, behavior: 'smooth' });
+              },
+              // Pindah lewat tab tahap: mundur bebas, maju hanya jika tahap-tahap sebelumnya valid
+              pergiKe(tahap) {
+                  while (this.currentStep < tahap) {
+                      if (! this.tahapValid(this.currentStep)) { return; }
+                      this.currentStep++;
+                  }
+                  this.currentStep = tahap;
                   window.scrollTo({ top: 120, behavior: 'smooth' });
               },
               prevStep() {
@@ -117,7 +220,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                     {{-- Tahap 1 --}}
                     <button type="button"
-                            @click="currentStep = 1"
+                            @click="pergiKe(1)"
                             class="text-left flex items-center gap-3 p-2 rounded-lg transition-colors cursor-pointer"
                             :class="currentStep === 1 ? 'border-b-2 border-[#1F6B4F] bg-[#EAF5EE]/40' : (currentStep > 1 ? 'text-gray-900' : 'text-gray-400')">
                         <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0"
@@ -137,7 +240,7 @@
 
                     {{-- Tahap 2 --}}
                     <button type="button"
-                            @click="currentStep = 2"
+                            @click="pergiKe(2)"
                             class="text-left flex items-center gap-3 p-2 rounded-lg transition-colors cursor-pointer"
                             :class="currentStep === 2 ? 'border-b-2 border-[#1F6B4F] bg-[#EAF5EE]/40' : (currentStep > 2 ? 'text-gray-900' : 'text-gray-400')">
                         <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0"
@@ -157,7 +260,7 @@
 
                     {{-- Tahap 3 --}}
                     <button type="button"
-                            @click="currentStep = 3"
+                            @click="pergiKe(3)"
                             class="text-left flex items-center gap-3 p-2 rounded-lg transition-colors cursor-pointer"
                             :class="currentStep === 3 ? 'border-b-2 border-[#1F6B4F] bg-[#EAF5EE]/40' : (currentStep > 3 ? 'text-gray-900' : 'text-gray-400')">
                         <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0"
@@ -177,7 +280,7 @@
 
                     {{-- Tahap 4 --}}
                     <button type="button"
-                            @click="currentStep = 4"
+                            @click="pergiKe(4)"
                             class="text-left flex items-center gap-3 p-2 rounded-lg transition-colors cursor-pointer"
                             :class="currentStep === 4 ? 'border-b-2 border-[#1F6B4F] bg-[#EAF5EE]/40' : 'text-gray-400'">
                         <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0"
@@ -212,7 +315,9 @@
             @endif
 
             {{-- 3. FORM CARD --}}
-            <form method="POST" action="{{ route('register') }}" novalidate class="bg-white rounded-2xl border border-[#E2E8E4] p-6 sm:p-8 shadow-sm space-y-6">
+            <form method="POST" action="{{ route('register') }}" novalidate
+                  x-on:input="bersihkanGalat($event.target)" x-on:change="bersihkanGalat($event.target)"
+                  x-on:submit="kirimFormulir($event)" class="bg-white rounded-2xl border border-[#E2E8E4] p-6 sm:p-8 shadow-sm space-y-6">
                 @csrf
 
                 {{-- ==================== STEP 1: IDENTITAS DIRI ==================== --}}
@@ -225,12 +330,6 @@
                             <p class="text-xs text-gray-500 mt-0.5">
                                 Pastikan data sesuai dengan Kartu Tanda Penduduk (KTP-el) atau Kartu Keluarga resmi.
                             </p>
-                        </div>
-                        <div>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EAF5EE] text-[#1F6B4F] border border-[#1F6B4F]/20">
-                                <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
-                                Validasi SIAK
-                            </span>
                         </div>
                     </div>
 
@@ -249,13 +348,22 @@
                             <input id="nama_lengkap"
                                    type="text"
                                    name="nama_lengkap"
-                                   value="{{ old('nama_lengkap') }}"
+                                   :value="nama"
+                                   x-on:input="saringNama($event)"
                                    required
                                    autofocus
+                                   autocomplete="name"
+                                   maxlength="255"
+                                   aria-describedby="galat-nama"
+                                   :aria-invalid="galat.nama !== ''"
                                    placeholder="Contoh: AHMAD HIDAYATUL MUSTOFA"
-                                   oninput="this.value = this.value.toUpperCase()"
-                                   class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E2E8E4] rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-2 focus:ring-[#1F6B4F]/20 transition-all uppercase">
+                                   class="w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all uppercase"
+                                   :class="galat.nama ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200' : 'border-[#E2E8E4] focus:border-[#1F6B4F] focus:ring-[#1F6B4F]/20'">
                         </div>
+                        <p id="galat-nama" role="alert" x-show="galat.nama" x-cloak class="flex items-center gap-1.5 text-xs font-medium text-rose-600">
+                            <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span x-text="galat.nama"></span>
+                        </p>
                     </div>
 
                     {{-- NIK & Jenis Kelamin --}}
@@ -277,12 +385,22 @@
                                 <input id="nik"
                                        type="text"
                                        name="nik"
-                                       x-model="nik"
+                                       :value="nik"
+                                       x-on:input="saringNik($event)"
+                                       inputmode="numeric"
+                                       autocomplete="off"
                                        maxlength="16"
                                        required
+                                       aria-describedby="galat-nik"
+                                       :aria-invalid="galat.nik !== ''"
                                        placeholder="16 digit angka NIK"
-                                       class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E2E8E4] rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-2 focus:ring-[#1F6B4F]/20 transition-all">
+                                       class="w-full pl-10 pr-4 py-2.5 bg-white border rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all tabular-nums"
+                                       :class="galat.nik ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200' : 'border-[#E2E8E4] focus:border-[#1F6B4F] focus:ring-[#1F6B4F]/20'">
                             </div>
+                            <p id="galat-nik" role="alert" x-show="galat.nik" x-cloak class="flex items-center gap-1.5 text-xs font-medium text-rose-600">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span x-text="galat.nik"></span>
+                            </p>
                             <p class="text-[11px] text-gray-400">NIK terdaftar pada data Dinas Kependudukan & Pencatatan Sipil Kabupaten Garut.</p>
                         </div>
 
@@ -326,6 +444,7 @@
                                 <input id="tempat_lahir"
                                        type="text"
                                        name="tempat_lahir"
+                                   required
                                        value="{{ old('tempat_lahir') }}"
                                        placeholder="Kabupaten / Kota kelahiran"
                                        class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E2E8E4] rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-2 focus:ring-[#1F6B4F]/20 transition-all">
@@ -343,6 +462,7 @@
                                 <input id="tanggal_lahir"
                                        type="date"
                                        name="tanggal_lahir"
+                                   required
                                        value="{{ old('tanggal_lahir') }}"
                                        class="w-full pl-10 pr-4 py-2 bg-white border border-[#E2E8E4] rounded-lg text-sm text-gray-800 focus:outline-none focus:border-[#1F6B4F] focus:ring-2 focus:ring-[#1F6B4F]/20 transition-all">
                             </div>
@@ -371,12 +491,6 @@
                                 Informasi dusun, RT, dan RW tempat tinggal Anda di Desa Banjarsari.
                             </p>
                         </div>
-                        <div>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EAF5EE] text-[#1F6B4F] border border-[#1F6B4F]/20">
-                                <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                                Wilayah Desa Banjarsari
-                            </span>
-                        </div>
                     </div>
 
                     <div class="grid sm:grid-cols-3 gap-5">
@@ -387,6 +501,7 @@
                             <input id="dusun"
                                    type="text"
                                    name="dusun"
+                                   required
                                    value="{{ old('dusun') }}"
                                    placeholder="Contoh: Dusun Sukasari"
                                    class="w-full px-4 py-2.5 bg-white border border-[#E2E8E4] rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-2 focus:ring-[#1F6B4F]/20 transition-all">
@@ -398,6 +513,7 @@
                             <input id="rt"
                                    type="text"
                                    name="rt"
+                                   required
                                    maxlength="3"
                                    value="{{ old('rt') }}"
                                    placeholder="001"
@@ -410,6 +526,7 @@
                             <input id="rw"
                                    type="text"
                                    name="rw"
+                                   required
                                    maxlength="3"
                                    value="{{ old('rw') }}"
                                    placeholder="005"
@@ -423,6 +540,7 @@
                         </label>
                         <textarea id="alamat"
                                   name="alamat"
+                                   required
                                   rows="3"
                                   placeholder="Jl. Raya Banjarsari No. XX, Gang..."
                                   class="w-full px-4 py-2.5 bg-white border border-[#E2E8E4] rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-2 focus:ring-[#1F6B4F]/20 transition-all">{{ old('alamat') }}</textarea>
@@ -455,12 +573,6 @@
                             <p class="text-xs text-gray-500 mt-0.5">
                                 Kontak yang dapat dihubungi untuk pembaruan dan tindak lanjut aduan warga.
                             </p>
-                        </div>
-                        <div>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EAF5EE] text-[#1F6B4F] border border-[#1F6B4F]/20">
-                                <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
-                                Notifikasi Pelayanan
-                            </span>
                         </div>
                     </div>
 
@@ -561,12 +673,6 @@
                                 Tentukan kata sandi untuk login ke portal layanan warga desa.
                             </p>
                         </div>
-                        <div>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EAF5EE] text-[#1F6B4F] border border-[#1F6B4F]/20">
-                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                                Enkripsi Standar Nasional
-                            </span>
-                        </div>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-5">
@@ -581,6 +687,7 @@
                                 <input id="password"
                                        :type="showPassword ? 'text' : 'password'"
                                        name="password"
+                                       minlength="8"
                                        required
                                        autocomplete="new-password"
                                        placeholder="Minimal 8 karakter"
