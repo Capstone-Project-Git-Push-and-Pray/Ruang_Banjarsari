@@ -282,6 +282,8 @@
                                   name="alasan_penolakan"
                                   rows="4"
                                   required
+                                  minlength="5"
+                                  maxlength="1000"
                                   placeholder="Contoh: Nama lengkap atau tanggal lahir tidak sesuai dengan KTP fisik Anda. Mohon periksa kembali ejaan data Anda."
                                   class="w-full px-4 py-3 bg-white border border-[#E2E8E4] rounded-xl text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-2 focus:ring-[#1F6B4F]/20"></textarea>
                         <p class="text-[11px] text-gray-400">
