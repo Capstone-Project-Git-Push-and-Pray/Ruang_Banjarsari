@@ -24,6 +24,12 @@
             this.activePenduduk = item;
             this.showDetailModal = true;
         },
+        // Tanggal lahir datang sebagai Y-m-d; ditampilkan dengan format yang sama seperti di tabel
+        formatTanggalLahir(tanggal) {
+            if (! tanggal) { return '-'; }
+            const [tahun, bulan, hari] = tanggal.substring(0, 10).split('-').map(Number);
+            return new Date(tahun, bulan - 1, hari).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+        },
         openEdit(item) {
             this.editForm = {
                 id: item.id,
@@ -609,7 +615,7 @@
 
                             <div class="p-3 bg-white rounded-xl border border-gray-100">
                                 <span class="text-gray-400 block text-[10px] font-semibold uppercase">Tanggal Lahir</span>
-                                <span class="font-bold text-gray-900 block mt-0.5" x-text="activePenduduk.tanggal_lahir ? activePenduduk.tanggal_lahir.substring(0, 10) : '-'"></span>
+                                <span class="font-bold text-gray-900 block mt-0.5" x-text="formatTanggalLahir(activePenduduk.tanggal_lahir)"></span>
                             </div>
 
                             <div class="p-3 bg-white rounded-xl border border-gray-100">

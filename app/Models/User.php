@@ -66,7 +66,8 @@ class User extends Authenticatable
         return [
             'role' => Role::class,
             'status_akun' => StatusAkun::class,
-            'tanggal_lahir' => 'date',
+            // Diserialisasi sebagai tanggal polos (Y-m-d), bukan waktu UTC, agar tidak mundur satu hari di WIB
+            'tanggal_lahir' => 'date:Y-m-d',
             'email_verified_at' => 'datetime',
             'ditinjau_pada' => 'datetime',
             'persetujuan_pada' => 'datetime',
