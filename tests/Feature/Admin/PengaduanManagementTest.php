@@ -90,9 +90,9 @@ class PengaduanManagementTest extends TestCase
     }
 
     /**
-     * PBI #27: Admin dapat menyaring laporan berdasarkan jenis (pengaduan vs aspirasi).
+     * Halaman Kelola Pengaduan khusus pengaduan: filter jenis dihapus dan parameter jenis diabaikan.
      */
-    public function test_admin_dapat_memfilter_laporan_berdasarkan_jenis(): void
+    public function test_kelola_pengaduan_hanya_menampilkan_pengaduan_meski_parameter_jenis_aspirasi(): void
     {
         $admin = User::factory()->adminDesa()->create();
         $kategori = Kategori::factory()->create();
@@ -112,8 +112,44 @@ class PengaduanManagementTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/pengaduan?jenis=aspirasi');
 
         $response->assertStatus(200);
-        $response->assertSee('Gagasan Festival Budaya Desa');
-        $response->assertDontSee('Sampah Menumpuk di Sungai');
+        $response->assertSee('Sampah Menumpuk di Sungai');
+        $response->assertDontSee('Gagasan Festival Budaya Desa');
+        $response->assertDontSee('Jenis Laporan');
+        $response->assertDontSee('name="jenis"', false);
+    }
+
+    /**
+     * Daftar pengaduan dikelompokkan per tanggal pengajuan dan dapat difilter dengan kalender tanggal.
+     */
+    public function test_pengaduan_dikelompokkan_per_tanggal_dan_dapat_difilter_berdasarkan_tanggal(): void
+    {
+        $this->travelTo('2026-12-06 10:00:00');
+        $admin = User::factory()->adminDesa()->create();
+
+        Pengaduan::factory()->create(['judul' => 'Laporan Hari Ini', 'created_at' => now()->subHour()]);
+        Pengaduan::factory()->create(['judul' => 'Laporan Kemarin', 'created_at' => now()->subDay()]);
+        Pengaduan::factory()->create(['judul' => 'Laporan Awal Bulan', 'created_at' => '2026-12-01 08:00:00']);
+
+        $this->actingAs($admin)->get(route('admin.pengaduan.index'))
+            ->assertOk()
+            ->assertSee('name="tanggal"', false)
+            ->assertSeeInOrder([
+                'Minggu, 06 Desember 2026', 'Hari ini', 'Laporan Hari Ini',
+                'Sabtu, 05 Desember 2026', 'Kemarin', 'Laporan Kemarin',
+                'Selasa, 01 Desember 2026', 'Laporan Awal Bulan',
+            ]);
+
+        $this->actingAs($admin)->get(route('admin.pengaduan.index', ['tanggal' => '2026-12-05']))
+            ->assertOk()
+            ->assertSee('Laporan Kemarin')
+            ->assertDontSee('Laporan Hari Ini')
+            ->assertDontSee('Laporan Awal Bulan')
+            ->assertSee('Reset Filter');
+
+        $this->actingAs($admin)->get(route('admin.pengaduan.index', ['tanggal' => 'bukan-tanggal']))
+            ->assertOk()
+            ->assertSee('Laporan Hari Ini')
+            ->assertSee('Laporan Awal Bulan');
     }
 
     /**
@@ -367,25 +403,5 @@ class PengaduanManagementTest extends TestCase
         $this->assertNotContains(StatusLaporan::DalamPembahasan, $statusList);
         $this->assertNotContains(StatusLaporan::Direalisasikan, $statusList);
         $this->assertNotContains(StatusLaporan::TidakDapatDitindaklanjuti, $statusList);
-    }
-
-    /**
-     * Dropdown filter status memuat alur aspirasi jika jenis aspirasi dipilih.
-     */
-    public function test_dropdown_status_memuat_alur_aspirasi_jika_memfilter_jenis_aspirasi(): void
-    {
-        $admin = User::factory()->adminDesa()->create();
-
-        $response = $this->actingAs($admin)->get('/admin/pengaduan?jenis=aspirasi');
-
-        $response->assertStatus(200);
-
-        /** @var array<StatusLaporan> $statusList */
-        $statusList = $response->viewData('statusList');
-
-        $this->assertSame(StatusLaporan::aspirasiCases(), $statusList);
-        $this->assertNotContains(StatusLaporan::Diproses, $statusList);
-        $this->assertNotContains(StatusLaporan::Selesai, $statusList);
-        $this->assertNotContains(StatusLaporan::Ditolak, $statusList);
     }
 }

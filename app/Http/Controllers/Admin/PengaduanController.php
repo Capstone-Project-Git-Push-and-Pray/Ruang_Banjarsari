@@ -13,6 +13,7 @@ use App\Services\PengingatTindakLanjutService;
 use Database\Seeders\PengaduanSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -34,7 +35,10 @@ class PengaduanController extends Controller
             }
         }
 
-        $query = Pengaduan::with(['user', 'kategori', 'lampiran'])->latest();
+        // Halaman Kelola Pengaduan khusus laporan berjenis Pengaduan; aspirasi dikelola di halaman Aspirasi
+        $query = Pengaduan::with(['user', 'kategori', 'lampiran'])
+            ->where('jenis', JenisLaporan::Pengaduan)
+            ->latest();
 
         // Filter berdasarkan Status Laporan
         if ($request->filled('status')) {
@@ -46,12 +50,10 @@ class PengaduanController extends Controller
             $query->where('kategori_id', $request->query('kategori_id'));
         }
 
-        // Filter berdasarkan Jenis Laporan (Default adalah Pengaduan saja untuk halaman Kelola Pengaduan)
-        $currentJenis = $request->query('jenis', JenisLaporan::Pengaduan->value);
-        if ($request->filled('jenis')) {
-            $query->where('jenis', $request->query('jenis'));
-        } else {
-            $query->where('jenis', JenisLaporan::Pengaduan);
+        // Filter berdasarkan tanggal pengajuan (format Y-m-d dari kalender); tanggal tidak valid diabaikan
+        $tanggalDipilih = $this->tanggalFilter($request->query('tanggal'));
+        if ($tanggalDipilih !== null) {
+            $query->whereDate('created_at', $tanggalDipilih->toDateString());
         }
 
         // Pencarian teks (judul, deskripsi, lokasi, nama pelapor, NIK)
@@ -71,21 +73,37 @@ class PengaduanController extends Controller
         $pengaduans = $query->paginate(15)->withQueryString();
 
         $kategoriList = Kategori::orderBy('nama')->get();
-        $statusList = $currentJenis === JenisLaporan::Aspirasi->value
-            ? StatusLaporan::aspirasiCases()
-            : StatusLaporan::pengaduanCases();
-        $jenisList = JenisLaporan::cases();
+        $statusList = StatusLaporan::pengaduanCases();
 
-        // Pengingat aktif dari Kepala Desa untuk jenis laporan yang sedang ditampilkan (PBI #52)
-        $kotakPengingat = $pengingatService->aktifUntukJenis(JenisLaporan::tryFrom((string) $currentJenis) ?? JenisLaporan::Pengaduan);
+        // Laporan pada halaman ini dikelompokkan per tanggal pengajuan (terbaru di atas)
+        $laporanPerTanggal = $pengaduans->getCollection()
+            ->groupBy(fn (Pengaduan $laporan) => $laporan->created_at->toDateString());
+
+        // Pengingat aktif dari Kepala Desa untuk laporan pengaduan (PBI #52)
+        $kotakPengingat = $pengingatService->aktifUntukJenis(JenisLaporan::Pengaduan);
 
         return view('admin.pengaduan.index', compact(
             'pengaduans',
+            'laporanPerTanggal',
+            'tanggalDipilih',
             'kategoriList',
             'statusList',
-            'jenisList',
             'kotakPengingat'
         ));
+    }
+
+    /**
+     * Ubah nilai filter tanggal (Y-m-d) menjadi tanggal; kembalikan null bila kosong atau tidak valid.
+     */
+    private function tanggalFilter(mixed $nilai): ?Carbon
+    {
+        if (! is_string($nilai) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $nilai)) {
+            return null;
+        }
+
+        $tanggal = Carbon::createFromFormat('!Y-m-d', $nilai);
+
+        return $tanggal !== false && $tanggal->format('Y-m-d') === $nilai ? $tanggal : null;
     }
 
     /**

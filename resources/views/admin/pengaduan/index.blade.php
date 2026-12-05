@@ -16,7 +16,7 @@
                     </h1>
 
                     <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                        Daftar seluruh laporan pengaduan dan aspirasi warga Desa Banjarsari. Pantau respon tindak lanjut, verifikasi bukti lapangan, dan perbarui tahapan penanganan secara transparan.
+                        Daftar seluruh laporan pengaduan warga Desa Banjarsari, dikelompokkan per tanggal pengajuan. Pantau respon tindak lanjut, verifikasi bukti lapangan, dan perbarui tahapan penanganan secara transparan.
                     </p>
                 </div>
 
@@ -224,80 +224,16 @@
                         </div>
                     </div>
 
-                    {{-- Filter Jenis (Custom Dropdown) --}}
-                    @php
-                        $currentJenisValue = request('jenis', '');
-                        $currentJenisLabel = 'Semua Jenis';
-                        foreach ($jenisList as $j) {
-                            if ($j->value === $currentJenisValue) {
-                                $currentJenisLabel = $j->label();
-                                break;
-                            }
-                        }
-                    @endphp
-                    <div class="relative" x-data="{
-                        open: false,
-                        selected: '{{ $currentJenisValue }}',
-                        selectedLabel: '{{ $currentJenisLabel }}',
-                        select(val, label) {
-                            this.selected = val;
-                            this.selectedLabel = label;
-                            this.open = false;
-                        }
-                    }">
-                        <label class="block text-xs font-bold text-gray-700 mb-1.5">Jenis Laporan</label>
-                        <input type="hidden" name="jenis" :value="selected">
-
-                        <button type="button"
-                                @click="open = !open"
-                                class="w-full flex items-center justify-between text-xs rounded-xl border border-[#E2E8E4] py-2 px-3 text-gray-800 bg-gray-50/40 hover:bg-white focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] transition-all cursor-pointer shadow-2xs"
-                                :class="selected !== '' ? 'border-[#185840] text-[#185840] font-semibold bg-[#F4F9F6]' : ''">
-                            <span class="truncate font-medium" x-text="selectedLabel"></span>
-                            <svg class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0 ml-1.5"
-                                 :class="open ? 'rotate-180 text-[#1F6B4F]' : ''"
-                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </button>
-
-                        <div x-show="open"
-                             @click.outside="open = false"
-                             x-cloak
-                             x-transition:enter="transition ease-out duration-150"
-                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                             x-transition:leave="transition ease-in duration-100"
-                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                             x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                             class="absolute z-30 w-full mt-1.5 bg-white rounded-2xl shadow-xl border border-gray-100 max-h-64 overflow-y-auto text-xs focus:outline-none overscroll-contain">
-
-                            {{-- Option: Semua Jenis --}}
-                            <button type="button"
-                                    @click="select('', 'Semua Jenis')"
-                                    class="w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl"
-                                    :class="selected === ''
-                                        ? 'bg-[#185840] text-white font-semibold'
-                                        : 'text-gray-700 hover:bg-emerald-50 hover:text-[#185840]'">
-                                <span>Semua Jenis</span>
-                                <svg x-show="selected === ''" class="w-4 h-4 text-white shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                                </svg>
-                            </button>
-
-                            @foreach ($jenisList as $jenisOption)
-                                <button type="button"
-                                        @click="select('{{ $jenisOption->value }}', '{{ $jenisOption->label() }}')"
-                                        class="w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl"
-                                        :class="selected === '{{ $jenisOption->value }}'
-                                            ? 'bg-[#185840] text-white font-semibold'
-                                            : 'text-gray-700 hover:bg-emerald-50 hover:text-[#185840]'">
-                                    <span>{{ $jenisOption->label() }}</span>
-                                    <svg x-show="selected === '{{ $jenisOption->value }}'" class="w-4 h-4 text-white shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                                    </svg>
-                                </button>
-                            @endforeach
-                        </div>
+                    {{-- Filter Tanggal Pengajuan (kalender) --}}
+                    <div>
+                        <label for="tanggal" class="block text-xs font-bold text-gray-700 mb-1.5">Tanggal Pengajuan</label>
+                        <input type="date"
+                               id="tanggal"
+                               name="tanggal"
+                               value="{{ $tanggalDipilih?->toDateString() }}"
+                               max="{{ now()->toDateString() }}"
+                               onchange="this.form.requestSubmit()"
+                               class="block w-full text-xs rounded-xl border py-2 px-3 focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] shadow-2xs cursor-pointer {{ $tanggalDipilih ? 'border-[#185840] text-[#185840] font-semibold bg-[#F4F9F6]' : 'border-[#E2E8E4] text-gray-800 bg-gray-50/40' }}">
                     </div>
                 </div>
 
@@ -306,7 +242,7 @@
                         Menampilkan halaman <strong>{{ $pengaduans->currentPage() }}</strong> dari <strong>{{ $pengaduans->lastPage() }}</strong>
                     </span>
                     <div class="flex items-center gap-2">
-                        @if (request()->hasAny(['q', 'status', 'kategori_id', 'jenis']))
+                        @if (request()->hasAny(['q', 'status', 'kategori_id', 'tanggal']))
                             <a href="{{ route('admin.pengaduan.index') }}" class="px-3.5 py-2 rounded-xl border border-[#E2E8E4] text-gray-600 hover:bg-gray-50 font-semibold transition">
                                 Reset Filter
                             </a>
@@ -329,9 +265,13 @@
                     </div>
                     <h3 class="text-base font-bold text-gray-900">Tidak Ada Laporan yang Cocok</h3>
                     <p class="text-xs sm:text-sm text-gray-500 mt-1 max-w-sm mx-auto">
-                        Coba ubah kata kunci pencarian atau bersihkan filter yang diterapkan untuk melihat daftar laporan lainnya.
+                        @if ($tanggalDipilih)
+                            Tidak ada pengaduan yang cocok pada tanggal {{ $tanggalDipilih->translatedFormat('d F Y') }}. Pilih tanggal lain atau bersihkan filter.
+                        @else
+                            Coba ubah kata kunci pencarian atau bersihkan filter yang diterapkan untuk melihat daftar laporan lainnya.
+                        @endif
                     </p>
-                    @if (request()->hasAny(['q', 'status', 'kategori_id', 'jenis']))
+                    @if (request()->hasAny(['q', 'status', 'kategori_id', 'tanggal']))
                         <div class="mt-4">
                             <a href="{{ route('admin.pengaduan.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-[#1F6B4F] bg-[#EAF5EE] hover:bg-emerald-100 transition">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -353,7 +293,25 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#E2E8E4]">
-                            @foreach ($pengaduans as $laporan)
+                            @foreach ($laporanPerTanggal as $tanggalPengajuan => $laporanTanggalIni)
+                                @php
+                                    $tanggalGrup = \Illuminate\Support\Carbon::parse($tanggalPengajuan);
+                                    $labelRelatif = $tanggalGrup->isToday() ? 'Hari ini' : ($tanggalGrup->isYesterday() ? 'Kemarin' : null);
+                                @endphp
+                                {{-- Pemisah per tanggal pengajuan --}}
+                                <tr class="bg-[#F4F9F6]">
+                                    <td colspan="5" class="px-6 py-2.5">
+                                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                                            <i data-lucide="calendar-days" class="w-4 h-4 text-[#1F6B4F]"></i>
+                                            <span class="font-bold text-[#185840]">{{ $tanggalGrup->translatedFormat('l, d F Y') }}</span>
+                                            @if ($labelRelatif)
+                                                <span class="px-2 py-0.5 rounded-full bg-[#1F6B4F] text-white text-[10px] font-bold">{{ $labelRelatif }}</span>
+                                            @endif
+                                            <span class="text-gray-500">&middot; {{ $laporanTanggalIni->count() }} laporan</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @foreach ($laporanTanggalIni as $laporan)
                                 <tr class="hover:bg-[#F8FAF9]/80 transition-colors">
                                     {{-- Pelapor --}}
                                     <td class="px-6 py-4">
@@ -399,7 +357,7 @@
 
                                     {{-- Tanggal --}}
                                     <td class="px-6 py-4 text-xs text-gray-600">
-                                        <div class="font-medium text-gray-900">{{ $laporan->created_at->format('d M Y, H:i') }}</div>
+                                        <div class="font-medium text-gray-900">Pukul {{ $laporan->created_at->format('H:i') }}</div>
                                         <div class="text-gray-400 text-[11px] mt-0.5 flex items-center gap-1">
                                             <i data-lucide="clock" class="w-3 h-3"></i>
                                             <span>{{ $laporan->created_at->diffForHumans() }}</span>
@@ -414,6 +372,7 @@
                                         </a>
                                     </td>
                                 </tr>
+                                @endforeach
                             @endforeach
                         </tbody>
                     </table>
