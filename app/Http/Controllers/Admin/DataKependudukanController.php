@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DataKependudukanController extends Controller
@@ -91,6 +92,7 @@ class DataKependudukanController extends Controller
         $validated = $request->validate([
             'nik' => ['required', 'digits:16', 'unique:data_kependudukan,nik'],
             'nama_lengkap' => ['required', 'string', 'max:255'],
+            'jenis_kelamin' => ['required', Rule::in(DataKependudukan::PILIHAN_JENIS_KELAMIN)],
             'tanggal_lahir' => ['required', 'date', 'before:today'],
             'alamat' => ['required', 'string', 'max:500'],
             'rt' => ['required', 'string', 'max:3'],
@@ -101,6 +103,8 @@ class DataKependudukanController extends Controller
             'nik.digits' => 'NIK harus berjumlah tepat 16 digit angka.',
             'nik.unique' => 'NIK ini sudah terdaftar dalam master data kependudukan.',
             'nama_lengkap.required' => 'Nama lengkap warga wajib diisi.',
+            'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'jenis_kelamin.in' => 'Jenis kelamin harus Laki-laki atau Perempuan.',
             'tanggal_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tanggal_lahir.before' => 'Tanggal lahir harus sebelum hari ini.',
             'alamat.required' => 'Alamat domisili wajib diisi.',
@@ -127,6 +131,7 @@ class DataKependudukanController extends Controller
         $validated = $request->validate([
             'nik' => ['required', 'digits:16', 'unique:data_kependudukan,nik,'.$kependudukan->id],
             'nama_lengkap' => ['required', 'string', 'max:255'],
+            'jenis_kelamin' => ['required', Rule::in(DataKependudukan::PILIHAN_JENIS_KELAMIN)],
             'tanggal_lahir' => ['required', 'date', 'before:today'],
             'alamat' => ['required', 'string', 'max:500'],
             'rt' => ['required', 'string', 'max:3'],
@@ -137,6 +142,8 @@ class DataKependudukanController extends Controller
             'nik.digits' => 'NIK harus berjumlah tepat 16 digit angka.',
             'nik.unique' => 'NIK ini sudah digunakan oleh data penduduk lain.',
             'nama_lengkap.required' => 'Nama lengkap warga wajib diisi.',
+            'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'jenis_kelamin.in' => 'Jenis kelamin harus Laki-laki atau Perempuan.',
             'tanggal_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tanggal_lahir.before' => 'Tanggal lahir harus sebelum hari ini.',
             'alamat.required' => 'Alamat domisili wajib diisi.',

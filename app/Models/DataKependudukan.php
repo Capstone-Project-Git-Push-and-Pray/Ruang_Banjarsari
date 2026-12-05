@@ -15,6 +15,13 @@ class DataKependudukan extends Model
     protected $table = 'data_kependudukan';
 
     /**
+     * Pilihan jenis kelamin yang valid.
+     *
+     * @var list<string>
+     */
+    public const PILIHAN_JENIS_KELAMIN = ['Laki-laki', 'Perempuan'];
+
+    /**
      * Atribut yang boleh diisi secara massal.
      *
      * @var list<string>
@@ -22,6 +29,7 @@ class DataKependudukan extends Model
     protected $fillable = [
         'nik',
         'nama_lengkap',
+        'jenis_kelamin',
         'tanggal_lahir',
         'alamat',
         'rt',

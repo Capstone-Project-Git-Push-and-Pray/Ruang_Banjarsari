@@ -14,6 +14,7 @@
             id: '',
             nik: '',
             nama_lengkap: '',
+            jenis_kelamin: '',
             tanggal_lahir: '',
             alamat: '',
             rt: '',
@@ -35,6 +36,7 @@
                 id: item.id,
                 nik: item.nik,
                 nama_lengkap: item.nama_lengkap,
+                jenis_kelamin: item.jenis_kelamin ?? '',
                 tanggal_lahir: item.tanggal_lahir ? item.tanggal_lahir.substring(0, 10) : '',
                 alamat: item.alamat,
                 rt: item.rt,
@@ -381,6 +383,7 @@
                         <tr>
                             <th class="py-3.5 px-4">NIK & IDENTITAS</th>
                             <th class="py-3.5 px-4">NAMA LENGKAP</th>
+                            <th class="py-3.5 px-4">JENIS KELAMIN</th>
                             <th class="py-3.5 px-4">TANGGAL LAHIR & USIA</th>
                             <th class="py-3.5 px-4">ALAMAT DOMISILI</th>
                             <th class="py-3.5 px-4">STATUS AKUN SILAFA</th>
@@ -417,6 +420,17 @@
                                             </span>
                                         </div>
                                     </div>
+                                </td>
+
+                                {{-- Jenis Kelamin --}}
+                                <td class="py-4 px-4 whitespace-nowrap">
+                                    @if ($penduduk->jenis_kelamin === 'Perempuan')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-pink-50 text-pink-700 border border-pink-100">Perempuan</span>
+                                    @elseif ($penduduk->jenis_kelamin === 'Laki-laki')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-100">Laki-laki</span>
+                                    @else
+                                        <span class="text-gray-400">-</span>
+                                    @endif
                                 </td>
 
                                 {{-- Tanggal Lahir & Usia --}}
@@ -533,7 +547,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-12 text-center">
+                                <td colspan="7" class="py-12 text-center">
                                     <div class="max-w-xs mx-auto text-center space-y-3">
                                         <div class="w-12 h-12 rounded-2xl bg-gray-100 text-gray-400 flex items-center justify-center mx-auto">
                                             <i data-lucide="search-x" class="w-6 h-6"></i>
@@ -611,6 +625,11 @@
                             <div class="p-3 bg-white rounded-xl border border-gray-100">
                                 <span class="text-gray-400 block text-[10px] font-semibold uppercase">Nama Lengkap</span>
                                 <span class="font-bold text-gray-900 block mt-0.5" x-text="activePenduduk.nama_lengkap"></span>
+                            </div>
+
+                            <div class="p-3 bg-white rounded-xl border border-gray-100">
+                                <span class="text-gray-400 block text-[10px] font-semibold uppercase">Jenis Kelamin</span>
+                                <span class="font-bold text-gray-900 block mt-0.5" x-text="activePenduduk.jenis_kelamin ?? '-'"></span>
                             </div>
 
                             <div class="p-3 bg-white rounded-xl border border-gray-100">
@@ -722,6 +741,21 @@
                                required
                                placeholder="Contoh: AHMAD HIDAYAT"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8E4] text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] transition uppercase" />
+                    </div>
+
+                    {{-- Jenis Kelamin --}}
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">
+                            Jenis Kelamin <span class="text-rose-500">*</span>
+                        </label>
+                        <select name="jenis_kelamin"
+                                required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8E4] text-xs text-gray-800 focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] transition">
+                            <option value="" disabled selected>Pilih jenis kelamin</option>
+                            @foreach (\App\Models\DataKependudukan::PILIHAN_JENIS_KELAMIN as $pilihanJenisKelamin)
+                                <option value="{{ $pilihanJenisKelamin }}">{{ $pilihanJenisKelamin }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     {{-- Tanggal Lahir --}}
@@ -848,6 +882,21 @@
                                x-model="editForm.nama_lengkap"
                                required
                                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8E4] text-xs text-gray-800 focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] transition uppercase" />
+                    </div>
+
+                    {{-- Jenis Kelamin --}}
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">
+                            Jenis Kelamin <span class="text-rose-500">*</span>
+                        </label>
+                        <select name="jenis_kelamin" x-model="editForm.jenis_kelamin"
+                                required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8E4] text-xs text-gray-800 focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F] transition">
+                            <option value="" disabled>Pilih jenis kelamin</option>
+                            @foreach (\App\Models\DataKependudukan::PILIHAN_JENIS_KELAMIN as $pilihanJenisKelamin)
+                                <option value="{{ $pilihanJenisKelamin }}">{{ $pilihanJenisKelamin }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     {{-- Tanggal Lahir --}}
