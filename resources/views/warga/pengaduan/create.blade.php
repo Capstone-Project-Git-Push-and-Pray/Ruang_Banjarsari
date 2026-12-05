@@ -54,25 +54,33 @@
                   deskripsi: '{{ old('deskripsi', '') }}',
                   lokasi: '{{ old('lokasi', '') }}',
                   files: [],
+                  peringatanFoto: { tampil: false, daftar: [] },
                   handleFiles(event) {
                       const newFiles = Array.from(event.target.files || (event.dataTransfer ? event.dataTransfer.files : []));
+                      const daftarPeringatan = [];
+                      let melebihiBatas = false;
                       for (let f of newFiles) {
                           if (!['image/jpeg', 'image/png', 'image/jpg'].includes(f.type)) {
-                              alert('Format berkas ' + f.name + ' tidak didukung. Harap pilih foto JPG atau PNG.');
+                              daftarPeringatan.push('Format berkas ' + f.name + ' tidak didukung. Hanya foto JPG atau PNG yang dapat dilampirkan (PDF dan dokumen lain tidak diterima).');
                               continue;
                           }
                           if (f.size > 2097152) {
-                              alert('Ukuran foto ' + f.name + ' melebihi batas 2 MB.');
+                              daftarPeringatan.push('Ukuran foto ' + f.name + ' (' + this.formatSize(f.size) + ') melebihi batas 2 MB.');
                               continue;
                           }
                           if (this.files.length < 3) {
                               this.files.push(f);
                           } else {
-                              alert('Maksimal hanya dapat melampirkan 3 foto.');
-                              break;
+                              melebihiBatas = true;
                           }
                       }
+                      if (melebihiBatas) {
+                          daftarPeringatan.push('Maksimal hanya dapat melampirkan 3 foto. Foto lainnya tidak ditambahkan.');
+                      }
                       this.syncDataTransfer();
+                      if (daftarPeringatan.length > 0) {
+                          this.peringatanFoto = { tampil: true, daftar: daftarPeringatan };
+                      }
                   },
                   removeFile(index) {
                       this.files.splice(index, 1);
@@ -487,6 +495,55 @@
 
                 </div>
 
+            </div>
+            {{-- Popup peringatan unggah foto (format bukan JPG/PNG, lebih dari 2 MB, atau lebih dari 3 foto) --}}
+            <div x-show="peringatanFoto.tampil"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 @keydown.escape.window="peringatanFoto.tampil = false"
+                 class="fixed inset-0 z-50 overflow-y-auto bg-gray-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+                 role="alertdialog" aria-modal="true" aria-labelledby="judul-peringatan-foto"
+                 style="display: none;">
+                <div @click.away="peringatanFoto.tampil = false"
+                     class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border border-[#E2E8E4] shadow-2xl space-y-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 id="judul-peringatan-foto" class="font-extrabold text-lg text-gray-900">Foto Tidak Dapat Dilampirkan</h3>
+                                <p class="text-xs text-gray-500">Format JPG atau PNG, maksimal 2 MB per foto, paling banyak 3 foto.</p>
+                            </div>
+                        </div>
+                        <button type="button" @click="peringatanFoto.tampil = false" class="text-gray-400 hover:text-gray-600 p-1.5 rounded-xl hover:bg-gray-100 transition">
+                            <span class="sr-only">Tutup</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <ul class="space-y-2">
+                        <template x-for="(pesan, i) in peringatanFoto.daftar" :key="i">
+                            <li class="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 break-words">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
+                                <span x-text="pesan"></span>
+                            </li>
+                        </template>
+                    </ul>
+
+                    <div class="pt-3 flex justify-end border-t border-[#E2E8E4]">
+                        <button type="button" @click="peringatanFoto.tampil = false"
+                                class="px-5 py-2.5 rounded-xl bg-[#1F6B4F] hover:bg-[#174B39] text-white text-xs sm:text-sm font-semibold transition">
+                            Mengerti
+                        </button>
+                    </div>
+                </div>
             </div>
         </form>
 

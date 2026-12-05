@@ -261,6 +261,17 @@ class PengaduanTest extends TestCase
         $response->assertSessionHasErrors(['foto']);
     }
 
+    public function test_peringatan_unggah_foto_memakai_popup_bertema_bukan_alert_browser(): void
+    {
+        $warga = User::factory()->warga()->create(['status_akun' => StatusAkun::Aktif]);
+
+        $this->actingAs($warga)->get(route('warga.pengaduan.create'))
+            ->assertOk()
+            ->assertSee('Foto Tidak Dapat Dilampirkan')
+            ->assertSee('accept="image/jpeg,image/png,image/jpg"', false)
+            ->assertDontSee('alert(', false);
+    }
+
     /**
      * PBI #26: Warga hanya melihat daftar laporan miliknya sendiri, terurut terbaru, dan menampilkan status.
      */
