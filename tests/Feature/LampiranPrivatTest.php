@@ -131,7 +131,10 @@ class LampiranPrivatTest extends TestCase
             ->assertNotFound()
             ->assertSee('Kesalahan 404')
             ->assertSee('Halaman Tidak Ditemukan')
-            ->assertSee('SILAFA Banjarsari');
+            ->assertSee('SILAFA Banjarsari')
+            ->assertSee('Kembali ke Halaman Sebelumnya')
+            ->assertDontSee('Kembali ke Beranda')
+            ->assertDontSee('Ke Dashboard Saya');
     }
 
     public function test_kode_galat_tanpa_halaman_khusus_memakai_halaman_cadangan_bertema(): void

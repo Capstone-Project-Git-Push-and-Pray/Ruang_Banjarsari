@@ -43,21 +43,13 @@
                     <p class="mt-3 text-sm text-gray-600 leading-relaxed">{{ $pesan }}</p>
                 </div>
 
-                <div class="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+                {{-- Satu tombol saja: kembali ke halaman terakhir yang dibuka sebelum halaman galat. Tanpa riwayat (dibuka langsung), arahkan ke beranda. --}}
+                <div class="pt-2 flex justify-center">
                     <button type="button" onclick="history.length > 1 ? history.back() : (window.location.href = '{{ url('/') }}')"
-                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer">
+                            class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-semibold text-white bg-[#1F6B4F] hover:bg-[#174B39] rounded-xl transition-colors cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                        Halaman Sebelumnya
+                        Kembali ke Halaman Sebelumnya
                     </button>
-                    @auth
-                        <a href="{{ route('dashboard') }}" class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-[#1F6B4F] hover:bg-[#174B39] rounded-xl transition-colors">
-                            Ke Dashboard Saya
-                        </a>
-                    @else
-                        <a href="{{ url('/') }}" class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-[#1F6B4F] hover:bg-[#174B39] rounded-xl transition-colors">
-                            Kembali ke Beranda
-                        </a>
-                    @endauth
                 </div>
             </div>
         </div>
