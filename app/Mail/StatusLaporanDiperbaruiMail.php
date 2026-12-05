@@ -30,7 +30,7 @@ class StatusLaporanDiperbaruiMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "[Ruang Banjarsari] Status Laporan #{$this->pengaduan->id} Diperbarui: {$this->statusLaporan->label()}",
+            subject: "[Ruang Banjarsari] Status Laporan Diperbarui: {$this->statusLaporan->label()}",
         );
     }
 

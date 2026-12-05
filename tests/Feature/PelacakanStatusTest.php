@@ -156,7 +156,8 @@ class PelacakanStatusTest extends TestCase
             return $mail->hasTo('warga.banjarsari@example.com')
                 && $mail->pengaduan->id === $pengaduan->id
                 && $mail->statusLaporan === StatusLaporan::Ditinjau
-                && $mail->catatan === 'Sudah kami masukkan ke agenda pemeliharaan minggu ini.';
+                && $mail->catatan === 'Sudah kami masukkan ke agenda pemeliharaan minggu ini.'
+                && $mail->hasSubject('[Ruang Banjarsari] Status Laporan Diperbarui: Ditinjau');
         });
     }
 
