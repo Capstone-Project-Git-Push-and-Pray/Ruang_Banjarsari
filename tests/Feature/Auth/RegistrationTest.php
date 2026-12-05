@@ -5,7 +5,9 @@ namespace Tests\Feature\Auth;
 use App\Enums\StatusAkun;
 use App\Models\DataKependudukan;
 use App\Models\User;
+use App\Notifications\KodeVerifikasiEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -47,7 +49,8 @@ class RegistrationTest extends TestCase
             'persetujuan' => '1',
         ]);
 
-        $this->assertAuthenticated();
+        // Belum masuk: akun menunggu verifikasi kode email
+        $this->assertGuest();
 
         $user = User::where('nik', '3207011205950001')->first();
         $this->assertNotNull($user);
@@ -55,7 +58,7 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($user->persetujuan_pada);
         $this->assertNotNull($user->kebijakan_disetujui_pada);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('verifikasi-email.tampil'));
     }
 
     public function test_warga_registers_with_non_matching_name_becomes_menunggu_tinjauan(): void
@@ -80,13 +83,14 @@ class RegistrationTest extends TestCase
             'persetujuan' => '1',
         ]);
 
-        $this->assertAuthenticated();
+        // Belum masuk: akun menunggu verifikasi kode email
+        $this->assertGuest();
 
         $user = User::where('nik', '3207011205950002')->first();
         $this->assertNotNull($user);
         $this->assertSame(StatusAkun::MenungguTinjauan, $user->status_akun);
 
-        $response->assertRedirect(route('pendaftaran.status'));
+        $response->assertRedirect(route('verifikasi-email.tampil'));
     }
 
     public function test_warga_registers_with_unregistered_nik_becomes_menunggu_tinjauan(): void
@@ -106,17 +110,20 @@ class RegistrationTest extends TestCase
             'persetujuan' => '1',
         ]);
 
-        $this->assertAuthenticated();
+        // Belum masuk: akun menunggu verifikasi kode email
+        $this->assertGuest();
 
         $user = User::where('nik', '3207011205959999')->first();
         $this->assertNotNull($user);
         $this->assertSame(StatusAkun::MenungguTinjauan, $user->status_akun);
 
-        $response->assertRedirect(route('pendaftaran.status'));
+        $response->assertRedirect(route('verifikasi-email.tampil'));
     }
 
     public function test_pendaftar_nik_tidak_dikenal_tidak_mendapat_akses_fitur_warga_setelah_daftar_maupun_login_ulang(): void
     {
+        Notification::fake();
+
         $this->post('/register', [
             'nama_lengkap' => 'Warga Baru Belum Terdata',
             'nik' => '3207011205958888',
@@ -130,7 +137,18 @@ class RegistrationTest extends TestCase
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'persetujuan' => '1',
-        ])->assertRedirect(route('pendaftaran.status'));
+        ])->assertRedirect(route('verifikasi-email.tampil'));
+
+        $user = User::where('nik', '3207011205958888')->firstOrFail();
+        $kode = null;
+        Notification::assertSentTo($user, KodeVerifikasiEmailNotification::class, function ($notifikasi) use (&$kode) {
+            $kode = $notifikasi->kode;
+
+            return true;
+        });
+
+        $this->post(route('verifikasi-email.verifikasi'), ['kode' => $kode])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
 
         foreach (['warga.dashboard', 'warga.pengaduan.index', 'warga.pengaduan.create', 'warga.aspirasi.index', 'warga.sanksi.index'] as $rute) {
             $this->get(route($rute))->assertRedirect(route('pendaftaran.status'));
@@ -205,13 +223,14 @@ class RegistrationTest extends TestCase
             'persetujuan' => '1',
         ]);
 
-        $this->assertAuthenticated();
+        // Belum masuk: akun menunggu verifikasi kode email
+        $this->assertGuest();
 
         $user = User::where('nik', '3207011205950033')->first();
         $this->assertNotNull($user);
         // Terdapat data berbeda dengan mastersheet -> Menunggu Tinjauan
         $this->assertSame(StatusAkun::MenungguTinjauan, $user->status_akun);
-        $response->assertRedirect(route('pendaftaran.status'));
+        $response->assertRedirect(route('verifikasi-email.tampil'));
     }
 
     public function test_registration_requires_16_digit_nik(): void

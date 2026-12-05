@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\RegistrasiWargaService;
+use App\Services\VerifikasiEmailService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -25,7 +25,7 @@ class RegisteredUserController extends Controller
     /**
      * Tangani pengiriman data formulir pendaftaran warga baru.
      */
-    public function store(Request $request, RegistrasiWargaService $service): RedirectResponse
+    public function store(Request $request, RegistrasiWargaService $service, VerifikasiEmailService $verifikasiEmail): RedirectResponse
     {
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
@@ -66,14 +66,9 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
-        Auth::login($user);
+        // Akun belum dapat digunakan sebelum email diverifikasi dengan kode yang dikirim ke email pendaftar
+        $verifikasiEmail->arahkanKeVerifikasi($request, $user);
 
-        if ($user->isAktif()) {
-            return redirect()->route('dashboard')
-                ->with('success', 'Pendaftaran berhasil! Seluruh data Anda sesuai dengan master data kependudukan desa, akun Anda langsung aktif tanpa perlu persetujuan admin.');
-        }
-
-        return redirect()->route('pendaftaran.status')
-            ->with('info', 'Terdapat data Anda yang berbeda atau belum sesuai dengan data kependudukan (mastersheet) desa. Akun Anda telah didaftarkan dan berstatus Menunggu Tinjauan oleh Admin Desa.');
+        return redirect()->route('verifikasi-email.tampil');
     }
 }

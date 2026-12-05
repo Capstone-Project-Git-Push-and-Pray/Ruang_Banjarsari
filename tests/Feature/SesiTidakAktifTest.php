@@ -85,7 +85,8 @@ class SesiTidakAktifTest extends TestCase
         $admin = User::factory()->adminDesa()->create(['email' => 'operator@desa-banjarsari.test']);
         $responsAdmin = $this->post('/login', ['login' => $admin->email, 'password' => 'password', 'remember' => '1']);
 
-        $this->assertAuthenticatedAs($admin);
+        // Aparatur masih harus memasukkan kode masuk; cookie "Ingat saya" tidak pernah dibuat untuknya
+        $responsAdmin->assertRedirect(route('verifikasi-email.tampil'));
         $this->assertNull(collect($responsAdmin->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === $namaCookie));
     }
 

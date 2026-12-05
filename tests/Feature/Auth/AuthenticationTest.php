@@ -4,7 +4,11 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\StatusAkun;
 use App\Models\User;
+use App\Notifications\KodeVerifikasiEmailNotification;
+use App\Services\VerifikasiEmailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -67,14 +71,18 @@ class AuthenticationTest extends TestCase
             'password' => bcrypt('password123'),
         ]);
 
-        // Login dengan Email
+        Notification::fake();
+
+        // Login dengan Email: kata sandi benar, lalu wajib kode masuk dari email
         $responseEmail = $this->post('/login', [
             'login' => 'admin@desa-banjarsari.test',
             'password' => 'password123',
         ]);
 
+        $this->assertGuest();
+        $responseEmail->assertRedirect(route('verifikasi-email.tampil'));
+        $this->masukkanKodeMasuk($admin)->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($admin);
-        $responseEmail->assertRedirect(route('dashboard'));
 
         $dashboardResponse = $this->actingAs($admin)->get('/dashboard');
         $dashboardResponse->assertRedirect(route('admin.dashboard'));
@@ -87,8 +95,9 @@ class AuthenticationTest extends TestCase
             'password' => 'password123',
         ]);
 
+        $responseUsername->assertRedirect(route('verifikasi-email.tampil'));
+        $this->masukkanKodeMasuk($admin)->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($admin);
-        $responseUsername->assertRedirect(route('dashboard'));
     }
 
     public function test_kepala_desa_can_authenticate_using_username_and_redirected(): void
@@ -98,13 +107,16 @@ class AuthenticationTest extends TestCase
             'password' => bcrypt('password123'),
         ]);
 
+        Notification::fake();
+
         $response = $this->post('/login', [
             'login' => 'kades',
             'password' => 'password123',
         ]);
 
+        $response->assertRedirect(route('verifikasi-email.tampil'));
+        $this->masukkanKodeMasuk($kades)->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($kades);
-        $response->assertRedirect(route('dashboard'));
 
         $dashboardResponse = $this->actingAs($kades)->get('/dashboard');
         $dashboardResponse->assertRedirect(route('kepala.dashboard'));
@@ -293,18 +305,75 @@ class AuthenticationTest extends TestCase
             'password' => bcrypt('password'),
         ]);
 
+        Notification::fake();
+
         // Simulasikan session memiliki intended URL ke /admin/dashboard
-        $response = $this->withSession(['url.intended' => 'http://localhost/admin/dashboard'])
+        $this->withSession(['url.intended' => 'http://localhost/admin/dashboard'])
             ->post('/login', [
                 'login' => 'kades@desa-banjarsari.test',
                 'password' => 'password',
-            ]);
+            ])->assertRedirect(route('verifikasi-email.tampil'));
 
+        // Memastikan setelah kode masuk tidak diredirect ke /admin/dashboard melainkan ke /dashboard
+        $this->masukkanKodeMasuk($kades)->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($kades);
-        // Memastikan tidak diredirect ke /admin/dashboard melainkan ke /dashboard
-        $response->assertRedirect(route('dashboard'));
 
         $dashboardResponse = $this->actingAs($kades)->get('/dashboard');
         $dashboardResponse->assertRedirect(route('kepala.dashboard'));
+    }
+
+    public function test_aparatur_tidak_masuk_dengan_kode_salah_dan_tetap_ke_halaman_tujuan_setelah_kode_benar(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->adminDesa()->create(['email' => 'operator@desa-banjarsari.test']);
+
+        $this->get(route('admin.pengaduan.index'))->assertRedirect(route('login'));
+        $this->post('/login', ['login' => 'operator@desa-banjarsari.test', 'password' => 'password'])
+            ->assertRedirect(route('verifikasi-email.tampil'));
+
+        $this->get(route('verifikasi-email.tampil'))->assertOk()->assertSee('Masukkan Kode Masuk');
+        Notification::assertSentTo($admin, KodeVerifikasiEmailNotification::class,
+            fn ($notifikasi) => $notifikasi->tujuan === VerifikasiEmailService::TUJUAN_MASUK);
+
+        $kodeBenar = $this->kodeTerakhir($admin);
+        $this->post(route('verifikasi-email.verifikasi'), ['kode' => $kodeBenar === '000000' ? '111111' : '000000'])
+            ->assertSessionHasErrors('kode');
+        $this->assertGuest();
+
+        $this->post(route('verifikasi-email.verifikasi'), ['kode' => $kodeBenar])
+            ->assertRedirect(route('admin.pengaduan.index'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_warga_aktif_tetap_masuk_tanpa_kode(): void
+    {
+        Notification::fake();
+        $warga = User::factory()->warga()->create(['nik' => '3201000000000009']);
+
+        $this->post('/login', ['login' => '3201000000000009', 'password' => 'password'])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($warga);
+        Notification::assertNothingSent();
+    }
+
+    /**
+     * Masukkan kode masuk terakhir yang dikirim ke email aparatur.
+     */
+    private function masukkanKodeMasuk(User $user): TestResponse
+    {
+        return $this->post(route('verifikasi-email.verifikasi'), ['kode' => $this->kodeTerakhir($user)]);
+    }
+
+    private function kodeTerakhir(User $user): string
+    {
+        $kode = null;
+        Notification::assertSentTo($user, KodeVerifikasiEmailNotification::class, function ($notifikasi) use (&$kode) {
+            $kode = $notifikasi->kode;
+
+            return true;
+        });
+
+        return (string) $kode;
     }
 }

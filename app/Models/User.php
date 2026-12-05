@@ -54,6 +54,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'kode_verifikasi_email',
     ];
 
     /**
@@ -69,6 +70,9 @@ class User extends Authenticatable
             // Diserialisasi sebagai tanggal polos (Y-m-d), bukan waktu UTC, agar tidak mundur satu hari di WIB
             'tanggal_lahir' => 'date:Y-m-d',
             'email_verified_at' => 'datetime',
+            'kode_verifikasi_kedaluwarsa_pada' => 'datetime',
+            'kode_verifikasi_dikirim_pada' => 'datetime',
+            'kode_verifikasi_gagal' => 'integer',
             'ditinjau_pada' => 'datetime',
             'persetujuan_pada' => 'datetime',
             'kebijakan_disetujui_pada' => 'datetime',

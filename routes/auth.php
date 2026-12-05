@@ -8,12 +8,20 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\VerifikasiEmailController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 // Kirim formulir masuk sengaja di luar middleware guest: bila browser masih menyimpan sesi akun lain
 // (misalnya tab login lama), sesi itu diakhiri dulu lalu kredensial yang dikirim yang dipakai.
 Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+// Verifikasi email pendaftar warga dengan kode 6 digit (akun belum masuk ke sistem sampai kodenya benar)
+Route::prefix('verifikasi-email')->name('verifikasi-email.')->group(function () {
+    Route::get('/', [VerifikasiEmailController::class, 'tampil'])->name('tampil');
+    Route::post('/', [VerifikasiEmailController::class, 'verifikasi'])->middleware('throttle:10,1')->name('verifikasi');
+    Route::post('/kirim-ulang', [VerifikasiEmailController::class, 'kirimUlang'])->middleware('throttle:5,1')->name('kirim-ulang');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])

@@ -4,6 +4,7 @@ use App\Http\Middleware\BatasiSesiTidakAktif;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\PastikanEmailWargaTerverifikasi;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SecurityHeaders::class,
             BatasiSesiTidakAktif::class,
+            PastikanEmailWargaTerverifikasi::class,
             EnsurePasswordChanged::class,
         ]);
 

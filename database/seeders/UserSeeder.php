@@ -91,7 +91,7 @@ class UserSeeder extends Seeder
                     'password' => $defaultPassword,
                     'role' => Role::Warga,
                     'status_akun' => StatusAkun::MenungguTinjauan,
-                    'email_verified_at' => null,
+                    'email_verified_at' => now(), // akun contoh dianggap sudah memverifikasi email
                     'wajib_ganti_password' => false,
                 ]
             );
@@ -116,7 +116,7 @@ class UserSeeder extends Seeder
                     'status_akun' => StatusAkun::Ditolak,
                     'alasan_penolakan' => 'Foto KTP buram dan nama berbeda dengan dokumen kependudukan.',
                     'ditinjau_pada' => now()->subDay(),
-                    'email_verified_at' => null,
+                    'email_verified_at' => now(), // akun contoh dianggap sudah memverifikasi email
                     'wajib_ganti_password' => false,
                 ]
             );
