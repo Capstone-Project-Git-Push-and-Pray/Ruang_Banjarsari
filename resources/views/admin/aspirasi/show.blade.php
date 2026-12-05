@@ -41,6 +41,28 @@
             </div>
         </div>
 
+        {{-- ==================== RESPONS WARGA: JUMLAH DUKUNGAN & KOMENTAR (PBI #43) ==================== --}}
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div class="bg-white rounded-3xl border border-[#E2E8E4] shadow-xs p-4 sm:p-5 flex items-center gap-3 sm:gap-4">
+                <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="heart" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <x-angka-ringkas :nilai="$pengaduan->dukungan_count" class="block text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight" />
+                    <span class="text-xs text-gray-500">warga mendukung</span>
+                </div>
+            </div>
+            <a href="#diskusi" class="bg-white rounded-3xl border border-[#E2E8E4] shadow-xs p-4 sm:p-5 flex items-center gap-3 sm:gap-4 hover:border-[#1F6B4F]/40 transition-colors">
+                <div class="w-11 h-11 rounded-2xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <x-angka-ringkas :nilai="$pengaduan->komentar->count()" class="block text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight" />
+                    <span class="text-xs text-gray-500">komentar dari warga dan aparatur</span>
+                </div>
+            </a>
+        </div>
+
         {{-- Notifikasi Sukses --}}
         @if (session('status') === 'status-laporan-diperbarui')
             <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 p-5 rounded-3xl flex items-center gap-4 shadow-xs">
