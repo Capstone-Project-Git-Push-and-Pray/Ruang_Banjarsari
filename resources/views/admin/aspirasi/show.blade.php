@@ -441,6 +441,8 @@
                     </div>
                 </form>
             </div>
+        @elseif ($pengaduan->keputusanPenolakanDapatDiubah())
+            @include('admin.partials.ubah-keputusan', ['namaLaporan' => 'Aspirasi'])
         @else
             <div class="bg-white p-6 rounded-3xl border border-[#E2E8E4] shadow-xs text-center space-y-1">
                 <span class="font-bold text-sm text-gray-900 block">Status Aspirasi: {{ $pengaduan->status->label() }}</span>

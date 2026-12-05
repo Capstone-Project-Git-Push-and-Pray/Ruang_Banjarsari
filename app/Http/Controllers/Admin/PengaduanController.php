@@ -154,18 +154,7 @@ class PengaduanController extends Controller
         });
 
         // PBI #32: Kirim notifikasi email kepada warga jika warga memiliki email terdaftar
-        $pelapor = $pengaduan->user;
-        if ($pelapor && ! empty($pelapor->email)) {
-            try {
-                Mail::to($pelapor->email)->send(new StatusLaporanDiperbaruiMail(
-                    $pengaduan,
-                    $targetStatus,
-                    $validated['catatan'] ?? null
-                ));
-            } catch (\Throwable $e) {
-                Log::warning("Gagal mengirim notifikasi email perubahan status laporan #{$pengaduan->id}: {$e->getMessage()}");
-            }
-        }
+        $this->kirimEmailPerubahanStatus($pengaduan, $targetStatus, $validated['catatan'] ?? null);
 
         $redirectRoute = $pengaduan->jenis === JenisLaporan::Aspirasi
             ? 'admin.aspirasi.show'
@@ -173,5 +162,66 @@ class PengaduanController extends Controller
 
         return redirect()->route($redirectRoute, $pengaduan)
             ->with('status', 'status-laporan-diperbarui');
+    }
+
+    /**
+     * Ubah keputusan penolakan (Ditolak / Tidak Ditindaklanjuti) yang keliru diklik Admin Desa.
+     * Laporan dikembalikan ke status terakhir sebelum ditolak, alasan wajib dicatat ke riwayat status,
+     * lalu Admin Desa dapat memilih tahap tindak lanjut yang benar.
+     */
+    public function ubahKeputusan(Request $request, Pengaduan $pengaduan): RedirectResponse
+    {
+        $validated = $request->validate([
+            'alasan_ubah_keputusan' => ['required', 'string', 'min:5', 'max:1000'],
+        ], [
+            'alasan_ubah_keputusan.required' => 'Alasan mengubah keputusan wajib diisi.',
+            'alasan_ubah_keputusan.min' => 'Alasan mengubah keputusan minimal 5 karakter.',
+            'alasan_ubah_keputusan.max' => 'Alasan mengubah keputusan maksimal 1000 karakter.',
+        ]);
+
+        if (! $pengaduan->keputusanPenolakanDapatDiubah()) {
+            return back()->withErrors([
+                'alasan_ubah_keputusan' => 'Keputusan hanya dapat diubah saat laporan berstatus Ditolak atau Tidak Ditindaklanjuti.',
+            ]);
+        }
+
+        $statusPenolakan = $pengaduan->status;
+        $statusKembali = $pengaduan->statusSebelumPenolakan();
+        $catatan = "Keputusan {$statusPenolakan->label()} dibatalkan oleh Admin Desa dan laporan dikembalikan ke tahap {$statusKembali->label()}. Alasan: {$validated['alasan_ubah_keputusan']}";
+
+        DB::transaction(function () use ($pengaduan, $statusKembali, $catatan, $request) {
+            $pengaduan->update(['status' => $statusKembali]);
+
+            RiwayatStatus::create([
+                'pengaduan_id' => $pengaduan->id,
+                'status' => $statusKembali->value,
+                'catatan' => $catatan,
+                'diubah_oleh' => $request->user()->id,
+            ]);
+        });
+
+        $this->kirimEmailPerubahanStatus($pengaduan, $statusKembali, $catatan);
+
+        $redirectRoute = $pengaduan->isAspirasi() ? 'admin.aspirasi.show' : 'admin.pengaduan.show';
+
+        return redirect()->route($redirectRoute, $pengaduan)
+            ->with('success', "Keputusan {$statusPenolakan->label()} dibatalkan. Status dikembalikan ke {$statusKembali->label()}, silakan pilih tahap tindak lanjut yang benar.");
+    }
+
+    /**
+     * Kirim notifikasi email perubahan status kepada warga pelapor bila memiliki email (PBI #32).
+     */
+    private function kirimEmailPerubahanStatus(Pengaduan $pengaduan, StatusLaporan $status, ?string $catatan): void
+    {
+        $pelapor = $pengaduan->user;
+        if (! $pelapor || empty($pelapor->email)) {
+            return;
+        }
+
+        try {
+            Mail::to($pelapor->email)->send(new StatusLaporanDiperbaruiMail($pengaduan, $status, $catatan));
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim notifikasi email perubahan status laporan #{$pengaduan->id}: {$e->getMessage()}");
+        }
     }
 }

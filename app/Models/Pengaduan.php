@@ -246,6 +246,31 @@ class Pengaduan extends Model
     }
 
     /**
+     * Apakah laporan sedang berstatus penolakan (Ditolak / Tidak Ditindaklanjuti) yang masih dapat diubah keputusannya.
+     */
+    public function keputusanPenolakanDapatDiubah(): bool
+    {
+        return in_array($this->status, [StatusLaporan::Ditolak, StatusLaporan::TidakDapatDitindaklanjuti], true);
+    }
+
+    /**
+     * Status terakhir sebelum laporan ditolak, dipakai saat Admin Desa mengubah keputusan penolakan.
+     * Bila riwayat tidak tersedia, laporan dikembalikan ke tahap Ditinjau.
+     */
+    public function statusSebelumPenolakan(): StatusLaporan
+    {
+        $statusPenolakan = [StatusLaporan::Ditolak, StatusLaporan::TidakDapatDitindaklanjuti];
+
+        $riwayatSebelumnya = $this->riwayatStatus()
+            ->reorder()
+            ->latest('id')
+            ->get()
+            ->first(fn (RiwayatStatus $riwayat) => ! in_array($riwayat->status, $statusPenolakan, true));
+
+        return $riwayatSebelumnya?->status ?? StatusLaporan::Ditinjau;
+    }
+
+    /**
      * Cek apakah status dapat diubah ke status tujuan.
      */
     public function canTransitionTo(StatusLaporan $targetStatus): bool

@@ -143,6 +143,7 @@ Route::middleware(['auth', 'role:admin_desa'])->prefix('admin')->name('admin.')-
         Route::get('/', [AdminPengaduanController::class, 'index'])->name('index');
         Route::get('/{pengaduan}', [AdminPengaduanController::class, 'show'])->name('show');
         Route::patch('/{pengaduan}/status', [AdminPengaduanController::class, 'updateStatus'])->name('status.update');
+        Route::patch('/{pengaduan}/ubah-keputusan', [AdminPengaduanController::class, 'ubahKeputusan'])->name('keputusan.ubah');
     });
 
     // Pengelolaan Aspirasi Warga
