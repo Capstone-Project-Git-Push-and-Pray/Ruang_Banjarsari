@@ -11,7 +11,9 @@
         }
         $denganFilterTanggal = $denganFilterTanggal ?? false;
         $parameterFilter = request()->only(['q', 'status', 'tanggal_mulai', 'tanggal_selesai']);
-        $kelasInputTanggal = 'block w-full sm:w-36 py-2.5 px-3 text-xs rounded-xl border border-[#E2E8E4] text-gray-800 bg-white focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F]';
+        $kelasInputTanggal = 'block w-full py-2 px-3 text-xs rounded-xl border border-[#E2E8E4] text-gray-800 bg-gray-50/40 focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F]';
+        $jumlahFilterLanjutan = collect(request()->only(['tanggal_mulai', 'tanggal_selesai']))->filter()->count()
+            + (request('status', 'berlaku') !== 'berlaku' ? 1 : 0);
     @endphp
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         {{-- Tab fitur yang dibatasi (mempertahankan pencarian, status, dan tanggal) --}}
@@ -29,8 +31,10 @@
             @endforeach
         </nav>
 
-        {{-- Pencarian warga dan status --}}
-        <form method="GET" action="{{ route($ruteIndex) }}" class="flex flex-wrap lg:justify-end items-center gap-2">
+        {{-- Pencarian warga dan status (panel filter lanjutan bila filter tanggal aktif) --}}
+        <form method="GET" action="{{ route($ruteIndex) }}"
+              @if ($denganFilterTanggal) x-data="{ panel: @js($errors->hasAny(['tanggal_mulai', 'tanggal_selesai'])) }" @endif
+              class="flex flex-wrap lg:justify-end items-center gap-2">
             @if ($fiturAktif)
                 <input type="hidden" name="fitur" value="{{ $fiturAktif->value }}">
             @endif
@@ -40,20 +44,49 @@
                 <input id="q" name="q" type="text" maxlength="100" value="{{ request('q') }}" placeholder="Cari nama atau NIK warga..."
                        class="block w-full py-2.5 pl-9 pr-3 text-xs rounded-xl border border-[#E2E8E4] text-gray-800 bg-white focus:outline-none focus:border-[#1F6B4F] focus:ring-1 focus:ring-[#1F6B4F]">
             </div>
-            <x-filter-dropdown class="w-40" name="status" label="Status" label-tersembunyi
-                               :selected="request('status', 'berlaku')"
-                               :options="['berlaku' => 'Sedang Berlaku', 'semua' => 'Semua Riwayat']" />
             @if ($denganFilterTanggal)
-                {{-- Rentang tanggal sanksi diberikan --}}
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <label for="tanggal_mulai" class="sr-only">Dari tanggal</label>
-                    <input id="tanggal_mulai" name="tanggal_mulai" type="date" value="{{ request('tanggal_mulai') }}" max="{{ now()->toDateString() }}"
-                           title="Sanksi diberikan dari tanggal" class="{{ $kelasInputTanggal }}">
-                    <span class="text-xs text-gray-400" aria-hidden="true">&ndash;</span>
-                    <label for="tanggal_selesai" class="sr-only">Sampai tanggal</label>
-                    <input id="tanggal_selesai" name="tanggal_selesai" type="date" value="{{ request('tanggal_selesai') }}" max="{{ now()->toDateString() }}"
-                           title="Sanksi diberikan sampai tanggal" class="{{ $kelasInputTanggal }}">
+                {{-- Status dan rentang tanggal dalam panel filter, seperti Riwayat Moderasi --}}
+                <div class="relative" @click.outside="panel = false" @keydown.escape.window="panel = false">
+                    <button type="button" @click="panel = !panel" :aria-expanded="panel"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer {{ $jumlahFilterLanjutan > 0 ? 'border-[#1F6B4F] text-[#1F6B4F] bg-[#F4F9F6]' : 'border-[#E2E8E4] text-gray-700 bg-white hover:border-[#1F6B4F]/40' }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z"/></svg>
+                        Filter
+                        @if ($jumlahFilterLanjutan > 0)
+                            <span class="min-w-5 px-1.5 py-0.5 rounded-full bg-[#1F6B4F] text-white text-[10px] font-bold text-center">{{ $jumlahFilterLanjutan }}</span>
+                        @endif
+                    </button>
+
+                    <div x-show="panel" x-cloak
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 -translate-y-1"
+                         x-transition:enter-end="opacity-100 translate-y-0"
+                         class="absolute right-0 z-40 mt-2 w-80 bg-white rounded-2xl border border-[#E2E8E4] shadow-xl p-4 space-y-3.5">
+                        <x-filter-dropdown name="status" label="Status"
+                                           :selected="request('status', 'berlaku')"
+                                           :options="['berlaku' => 'Sedang Berlaku', 'semua' => 'Semua Riwayat']" />
+                        <div>
+                            <p class="block text-xs font-bold text-gray-700 mb-1.5">Tanggal Sanksi Diberikan</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label for="tanggal_mulai" class="block text-[11px] text-gray-500 mb-1">Dari</label>
+                                    <input id="tanggal_mulai" name="tanggal_mulai" type="date" value="{{ request('tanggal_mulai') }}" max="{{ now()->toDateString() }}" class="{{ $kelasInputTanggal }}">
+                                </div>
+                                <div>
+                                    <label for="tanggal_selesai" class="block text-[11px] text-gray-500 mb-1">Sampai</label>
+                                    <input id="tanggal_selesai" name="tanggal_selesai" type="date" value="{{ request('tanggal_selesai') }}" max="{{ now()->toDateString() }}" class="{{ $kelasInputTanggal }}">
+                                </div>
+                            </div>
+                            @if ($errors->hasAny(['tanggal_mulai', 'tanggal_selesai']))
+                                <p role="alert" class="mt-1.5 text-xs text-rose-600">{{ $errors->first('tanggal_selesai') ?: $errors->first('tanggal_mulai') }}</p>
+                            @endif
+                        </div>
+                        <button type="submit" class="w-full px-4 py-2 bg-[#1F6B4F] hover:bg-[#174B39] text-white text-xs rounded-xl font-semibold shadow-xs transition-colors cursor-pointer">Terapkan Filter</button>
+                    </div>
                 </div>
+            @else
+                <x-filter-dropdown class="w-40" name="status" label="Status" label-tersembunyi
+                                   :selected="request('status', 'berlaku')"
+                                   :options="['berlaku' => 'Sedang Berlaku', 'semua' => 'Semua Riwayat']" />
             @endif
             <button type="submit" class="px-4 py-2.5 bg-[#1F6B4F] hover:bg-[#174B39] text-white text-xs rounded-xl font-semibold shadow-xs transition-colors cursor-pointer">Cari</button>
             {{-- Tampil hanya jika filter digunakan; status "Sedang Berlaku" adalah bawaan halaman --}}
@@ -65,9 +98,6 @@
             @endif
         </form>
     </div>
-    @if ($errors->hasAny(['tanggal_mulai', 'tanggal_selesai']))
-        <p role="alert" class="-mt-3 text-xs text-rose-600 lg:text-right">{{ $errors->first('tanggal_selesai') ?: $errors->first('tanggal_mulai') }}</p>
-    @endif
 
     @forelse ($sanksiList as $sanksi)
         @php
