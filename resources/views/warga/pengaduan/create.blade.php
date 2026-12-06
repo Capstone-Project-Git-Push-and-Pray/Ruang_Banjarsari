@@ -48,11 +48,11 @@
         {{-- ==================== FORMULIR DAN SIDEBAR 2-KOLOM ==================== --}}
         <form method="POST" action="{{ route('warga.pengaduan.store') }}" enctype="multipart/form-data" class="mt-6"
               x-data="{
-                  jenis: '{{ old('jenis', 'pengaduan') }}',
-                  kategoriId: '{{ old('kategori_id', '') }}',
-                  judul: '{{ old('judul', '') }}',
-                  deskripsi: '{{ old('deskripsi', '') }}',
-                  lokasi: '{{ old('lokasi', '') }}',
+                  jenis: @js(old('jenis', 'pengaduan')),
+                  kategoriId: @js(old('kategori_id', '')),
+                  judul: @js(old('judul', '')),
+                  deskripsi: @js(old('deskripsi', '')),
+                  lokasi: @js(old('lokasi', '')),
                   files: [],
                   peringatanFoto: { tampil: false, daftar: [] },
                   handleFiles(event) {

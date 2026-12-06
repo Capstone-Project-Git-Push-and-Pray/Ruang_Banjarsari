@@ -206,8 +206,8 @@
                     @endphp
                     <div class="md:col-span-3 relative" x-data="{
                         open: false,
-                        selected: '{{ addslashes($currentDusunValue) }}',
-                        selectedLabel: '{{ addslashes($currentDusunLabel) }}',
+                        selected: @js($currentDusunValue),
+                        selectedLabel: @js($currentDusunLabel),
                         select(val, label) {
                             this.selected = val;
                             this.selectedLabel = label;
@@ -277,8 +277,8 @@
                     @endphp
                     <div class="md:col-span-3 relative" x-data="{
                         open: false,
-                        selected: '{{ $currentJenisKelaminValue }}',
-                        selectedLabel: '{{ $currentJenisKelaminLabel }}',
+                        selected: @js($currentJenisKelaminValue),
+                        selectedLabel: @js($currentJenisKelaminLabel),
                         select(val, label) {
                             this.selected = val;
                             this.selectedLabel = label;
@@ -353,8 +353,8 @@
                     @endphp
                     <div class="md:col-span-3 relative" x-data="{
                         open: false,
-                        selected: '{{ $currentStatusAkunValue }}',
-                        selectedLabel: '{{ $currentStatusAkunLabel }}',
+                        selected: @js($currentStatusAkunValue),
+                        selectedLabel: @js($currentStatusAkunLabel),
                         select(val, label) {
                             this.selected = val;
                             this.selectedLabel = label;

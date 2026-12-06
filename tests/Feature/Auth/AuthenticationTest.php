@@ -8,6 +8,7 @@ use App\Notifications\KodeVerifikasiEmailNotification;
 use App\Services\VerifikasiEmailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Js;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -21,6 +22,17 @@ class AuthenticationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Masuk ke Akun Anda');
+    }
+
+    public function test_isian_login_berisi_kutip_tidak_dapat_keluar_dari_string_javascript(): void
+    {
+        $payload = "'+(document.title='XSS')+'";
+
+        $this->post('/login', ['login' => $payload, 'password' => 'salah']);
+
+        $this->get('/login')
+            ->assertSee('loginVal: '.Js::from($payload), false)
+            ->assertDontSee("loginVal: '&#039;+", false);
     }
 
     public function test_warga_can_authenticate_using_nik_and_redirected_to_dashboard(): void

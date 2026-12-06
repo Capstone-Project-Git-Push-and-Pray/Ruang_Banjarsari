@@ -10,6 +10,7 @@ use App\Models\Pengaduan;
 use App\Models\RiwayatStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Js;
 use Tests\TestCase;
 
 class PengaduanManagementTest extends TestCase
@@ -66,6 +67,17 @@ class PengaduanManagementTest extends TestCase
     /**
      * PBI #27: Admin dapat menyaring laporan berdasarkan kategori.
      */
+    public function test_parameter_filter_dari_url_tidak_dapat_keluar_dari_string_javascript(): void
+    {
+        $payload = "'+(document.title='XSS')+'";
+
+        $this->actingAs(User::factory()->adminDesa()->create())
+            ->get(route('admin.pengaduan.index', ['status' => $payload]))
+            ->assertOk()
+            ->assertSee('selected: '.Js::from($payload), false)
+            ->assertDontSee("selected: '&#039;+", false);
+    }
+
     public function test_admin_dapat_memfilter_laporan_berdasarkan_kategori(): void
     {
         $admin = User::factory()->adminDesa()->create();

@@ -78,7 +78,7 @@
                  x-data="{
                      roleTab: 'warga',
                      showPassword: false,
-                     loginVal: '{{ old('login', old('email', '')) }}',
+                     loginVal: @js(old('login', old('email', ''))),
                      tertangguhSampai: {{ (int) session('login_tertangguh_sampai', 0) }},
                      sisaDetik: 0,
                      init() {

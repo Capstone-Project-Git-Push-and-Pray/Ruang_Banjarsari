@@ -58,7 +58,7 @@
               nik: @js(old('nik', '')),
               nama: @js(old('nama_lengkap', '')),
               galat: { nama: @js($errors->first('nama_lengkap')), nik: @js($errors->first('nik')) },
-              gender: '{{ old('jenis_kelamin', 'Laki-laki') }}',
+              gender: @js(old('jenis_kelamin', 'Laki-laki')),
               showPassword: false,
               showConfirmPassword: false,
               // Nama hanya huruf dan spasi; karakter lain langsung dibuang saat diketik atau ditempel

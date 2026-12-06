@@ -85,8 +85,8 @@
                     @endphp
                     <div class="relative" x-data="{
                         open: false,
-                        selected: '{{ $currentStatusValue }}',
-                        selectedLabel: '{{ $currentStatusLabel }}',
+                        selected: @js($currentStatusValue),
+                        selectedLabel: @js($currentStatusLabel),
                         select(val, label) {
                             this.selected = val;
                             this.selectedLabel = label;
@@ -161,8 +161,8 @@
                     @endphp
                     <div class="relative" x-data="{
                         open: false,
-                        selected: '{{ $currentKategoriValue }}',
-                        selectedLabel: '{{ $currentKategoriLabel }}',
+                        selected: @js($currentKategoriValue),
+                        selectedLabel: @js($currentKategoriLabel),
                         select(val, label) {
                             this.selected = val;
                             this.selectedLabel = label;

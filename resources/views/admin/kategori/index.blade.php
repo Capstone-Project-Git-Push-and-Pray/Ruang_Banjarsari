@@ -131,7 +131,7 @@
                     </thead>
                     <tbody class="divide-y divide-[#E2E8E4]">
                         @foreach ($kategoris as $kategori)
-                            <tr class="hover:bg-[#F8FAF9]/80 transition-colors" x-data="{ editing: false, nama: '{{ addslashes($kategori->nama) }}' }">
+                            <tr class="hover:bg-[#F8FAF9]/80 transition-colors" x-data="{ editing: false, nama: @js($kategori->nama) }">
                                 {{-- Nama Kategori --}}
                                 <td class="px-6 py-4">
                                     {{-- Tampilan Normal --}}
