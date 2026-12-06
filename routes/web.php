@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\SanksiController as AdminSanksiController;
 use App\Http\Controllers\Kepala\DashboardController as KepalaDashboardController;
 use App\Http\Controllers\Kepala\PengaduanController as KepalaPengaduanController;
 use App\Http\Controllers\Kepala\PengingatController as KepalaPengingatController;
+use App\Http\Controllers\Kepala\SanksiController as KepalaSanksiController;
 use App\Http\Controllers\KomentarController;
 use App\Http\Controllers\LampiranController;
 use App\Http\Controllers\ProfileController;
@@ -199,6 +200,9 @@ Route::middleware(['auth', 'role:kepala_desa'])->prefix('kepala')->name('kepala.
         // Pengingat tindak lanjut ke Admin Desa (PBI #50, #51)
         Route::post('/{pengaduan}/pengingat', [KepalaPengingatController::class, 'store'])->name('pengingat');
     });
+
+    // Riwayat Sanksi Warga, hanya baca (PBI #49)
+    Route::get('/sanksi', [KepalaSanksiController::class, 'index'])->name('sanksi.index');
 });
 
 // Pengaturan Profil Pengguna

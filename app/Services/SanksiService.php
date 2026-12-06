@@ -8,6 +8,7 @@ use App\Models\RiwayatModerasi;
 use App\Models\Sanksi;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class SanksiService
@@ -44,6 +45,55 @@ class SanksiService
             'berakhir_pada' => $durasiHari === null ? null : $mulai->copy()->addDays($durasiHari),
             'permanen' => $durasiHari === null,
         ]);
+    }
+
+    /**
+     * Siapkan data daftar sanksi warga yang dipisah per fitur dan dapat difilter (PBI #49).
+     * Dipakai halaman Manajemen Sanksi Admin Desa dan Riwayat Sanksi Kepala Desa.
+     *
+     * @param  array{q?: string|null, fitur?: string|null, status?: string|null, tanggal_mulai?: string|null, tanggal_selesai?: string|null}  $filter
+     * @return array{sanksiList: LengthAwarePaginator, jumlahBerlaku: int, fiturAktif: FiturSanksi|null, jumlahPerFitur: array<string, int>, adaFilter: bool}
+     */
+    public function dataDaftar(array $filter): array
+    {
+        $kataKunci = trim($filter['q'] ?? '');
+        $fiturAktif = FiturSanksi::tryFrom((string) ($filter['fitur'] ?? ''));
+        $statusAktif = $filter['status'] ?? 'berlaku';
+        $tanggalMulai = $filter['tanggal_mulai'] ?? null;
+        $tanggalSelesai = $filter['tanggal_selesai'] ?? null;
+
+        $sanksiTersaring = Sanksi::query()
+            ->when($statusAktif === 'berlaku', fn ($query) => $query->berlaku())
+            ->when($tanggalMulai, fn ($query, string $tanggal) => $query->whereDate('mulai_pada', '>=', $tanggal))
+            ->when($tanggalSelesai, fn ($query, string $tanggal) => $query->whereDate('mulai_pada', '<=', $tanggal))
+            ->when($kataKunci !== '', fn ($query) => $query->whereHas(
+                'user',
+                fn ($userQuery) => $userQuery->whereAny(['nama_lengkap', 'nik'], 'like', "%{$kataKunci}%")
+            ));
+
+        $sanksiList = (clone $sanksiTersaring)
+            ->with(['user', 'riwayatModerasi', 'diubahOleh'])
+            ->when($fiturAktif, fn ($query) => $query->where('fitur', $fiturAktif))
+            ->latest('mulai_pada')
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        /** @var array<string, int> $jumlahPerFitur */
+        $jumlahPerFitur = (clone $sanksiTersaring)->toBase()
+            ->selectRaw('fitur, COUNT(*) as jumlah')
+            ->groupBy('fitur')
+            ->pluck('jumlah', 'fitur')
+            ->map(fn ($jumlah) => (int) $jumlah)
+            ->all();
+
+        return [
+            'sanksiList' => $sanksiList,
+            'jumlahBerlaku' => Sanksi::berlaku()->count(),
+            'fiturAktif' => $fiturAktif,
+            'jumlahPerFitur' => $jumlahPerFitur,
+            'adaFilter' => $kataKunci !== '' || $statusAktif !== 'berlaku' || $tanggalMulai || $tanggalSelesai,
+        ];
     }
 
     /**

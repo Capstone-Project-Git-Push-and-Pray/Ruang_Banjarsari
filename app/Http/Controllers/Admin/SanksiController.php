@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\FiturSanksi;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FilterSanksiRequest;
 use App\Http\Requests\UbahSanksiRequest;
 use App\Models\Sanksi;
 use App\Services\SanksiService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SanksiController extends Controller
@@ -20,48 +18,9 @@ class SanksiController extends Controller
     /**
      * Tampilkan seluruh sanksi warga, dipisah per fitur dan dapat difilter (PBI #49).
      */
-    public function index(Request $request): View
+    public function index(FilterSanksiRequest $request): View
     {
-        $filter = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'fitur' => ['nullable', Rule::enum(FiturSanksi::class)],
-            'status' => ['nullable', Rule::in(['berlaku', 'semua'])],
-        ]);
-
-        $kataKunci = trim($filter['q'] ?? '');
-        $fiturAktif = FiturSanksi::tryFrom((string) ($filter['fitur'] ?? ''));
-        $statusAktif = $filter['status'] ?? 'berlaku';
-
-        $sanksiTersaring = Sanksi::query()
-            ->when($statusAktif === 'berlaku', fn ($query) => $query->berlaku())
-            ->when($kataKunci !== '', fn ($query) => $query->whereHas(
-                'user',
-                fn ($userQuery) => $userQuery->whereAny(['nama_lengkap', 'nik'], 'like', "%{$kataKunci}%")
-            ));
-
-        $sanksiList = (clone $sanksiTersaring)
-            ->with(['user', 'riwayatModerasi', 'diubahOleh'])
-            ->when($fiturAktif, fn ($query) => $query->where('fitur', $fiturAktif))
-            ->latest('mulai_pada')
-            ->latest('id')
-            ->paginate(20)
-            ->withQueryString();
-
-        /** @var array<string, int> $jumlahPerFitur */
-        $jumlahPerFitur = (clone $sanksiTersaring)->toBase()
-            ->selectRaw('fitur, COUNT(*) as jumlah')
-            ->groupBy('fitur')
-            ->pluck('jumlah', 'fitur')
-            ->map(fn ($jumlah) => (int) $jumlah)
-            ->all();
-
-        return view('admin.sanksi.index', [
-            'sanksiList' => $sanksiList,
-            'jumlahBerlaku' => Sanksi::berlaku()->count(),
-            'fiturAktif' => $fiturAktif,
-            'jumlahPerFitur' => $jumlahPerFitur,
-            'adaFilter' => $kataKunci !== '' || $statusAktif !== 'berlaku',
-        ]);
+        return view('admin.sanksi.index', $this->sanksiService->dataDaftar($request->validated()));
     }
 
     /**

@@ -48,6 +48,9 @@
                             <x-nav-link :href="route('kepala.pengaduan.index')" :active="request()->routeIs('kepala.pengaduan.*')">
                                 Monitoring Pengaduan
                             </x-nav-link>
+                            <x-nav-link :href="route('kepala.sanksi.index')" :active="request()->routeIs('kepala.sanksi.*')">
+                                Riwayat Sanksi
+                            </x-nav-link>
                         @endif
                     </div>
                 </div>
@@ -143,6 +146,9 @@
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('kepala.pengaduan.index')" :active="request()->routeIs('kepala.pengaduan.*')">
                         Monitoring Pengaduan
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('kepala.sanksi.index')" :active="request()->routeIs('kepala.sanksi.*')">
+                        Riwayat Sanksi
                     </x-responsive-nav-link>
                 @endif
             </div>
