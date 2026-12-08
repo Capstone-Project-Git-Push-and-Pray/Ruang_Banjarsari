@@ -10,6 +10,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -19,11 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Percayai header X-Forwarded-* dari reverse proxy (mis. ngrok) agar URL & skema HTTPS terdeteksi benar
-        $middleware->trustProxies(at: '*');
+        // Percayai header X-Forwarded-* hanya dari proxy di mesin yang sama (mis. agen ngrok) agar URL & skema HTTPS
+        // terdeteksi benar, tanpa membiarkan klien memalsukan IP untuk menghindari pembatasan percobaan
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
 
         // Daftarkan header keamanan global pada web group
         $middleware->web(append: [
+            // Keluarkan sesi di perangkat lain saat kata sandi diganti atau direset
+            AuthenticateSession::class,
             SecurityHeaders::class,
             BatasiSesiTidakAktif::class,
             PastikanEmailWargaTerverifikasi::class,
